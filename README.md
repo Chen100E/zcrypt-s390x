@@ -143,6 +143,7 @@ ALGORITHM      DRIVER             PRIORITY       TYPE  BACKEND
 aes            aes-s390                300     cipher  HARDWARE (CPACF)
 cbc(aes)       cbc-aes-s390            402   skcipher  HARDWARE (CPACF)
 ctr(aes)       ctr-aes-s390            402   skcipher  HARDWARE (CPACF)
+des3_ede       des3_ede-s390           300     cipher  HARDWARE (CPACF)
 ecb(aes)       ecb-aes-s390            401   skcipher  HARDWARE (CPACF)
 gcm(aes)       gcm-aes-s390            900       aead  HARDWARE (CPACF)
 xts(aes)       xts-aes-s390            402   skcipher  HARDWARE (CPACF)
@@ -174,10 +175,10 @@ maxauthsize  : 16
 Summary line on this host:
 
 ```
-28/45 registered algorithms dispatched to hardware.
+30/47 registered algorithms dispatched to hardware.
 ```
 
-The count matters more than the list. 45 distinct algorithms are registered; 28
+The count matters more than the list. 47 distinct algorithms are registered; 30
 have a hardware driver selected. The remaining 17 split into two groups worth
 telling apart. Some are genuinely software-only because no CPACF instruction
 exists for them: `blake2b-*`, `md5`, `rsa`, `dh`, `lzo`, and the `*_null`
@@ -185,6 +186,9 @@ placeholders. Others have a generic implementation registered alongside a vector
 one and the vector driver wins on priority, so they are accelerated but through
 the vector facility rather than CPACF — `crc32`, `crc32be` and `crc32c` all
 resolve to `*-vx`, and `chacha20` resolves to `chacha20-s390`.
+
+Two of the hardware entries are `hmac(sha256-s390)` and `hmac(sha512-s390)`,
+the KMAC drivers covered in the HMAC/CMAC section below.
 
 If the hardware count drops after a kernel upgrade, the `-s390` modules failed
 to load or the facility bits are being masked.
@@ -251,8 +255,8 @@ zcrypt_cpacf_available{arch="s390x",machine_type="9175"} 1
 zcrypt_max_msa_level 13
 # HELP zcrypt_kernel_crypto_algorithms Number of algorithms registered with the kernel crypto API, and how many are hardware-backed.
 # TYPE zcrypt_kernel_crypto_algorithms gauge
-zcrypt_kernel_crypto_algorithms{kind="total"} 45
-zcrypt_kernel_crypto_algorithms{kind="hardware"} 28
+zcrypt_kernel_crypto_algorithms{kind="total"} 47
+zcrypt_kernel_crypto_algorithms{kind="hardware"} 30
 # HELP zcrypt_aes256gcm_encrypt_mbps AES-256-GCM seal throughput in MB/s, labelled by buffer size.
 # TYPE zcrypt_aes256gcm_encrypt_mbps gauge
 zcrypt_aes256gcm_encrypt_mbps{block_size="1024"} 6632.93
@@ -266,7 +270,7 @@ zcrypt_nist_vectors_passed 1
 zcrypt_up 1
 ```
 
-A full scrape is 115 lines. Benchmarks are cached for five minutes by default —
+A full scrape is 124 lines. Benchmarks are cached for five minutes by default —
 they are expensive and do not change second to second — so scraping every 15 s
 costs one benchmark per cache window, not one per scrape. Both are adjustable:
 
@@ -287,7 +291,7 @@ a slower first scrape.
     summary: CPACF is no longer available on this host
 
 - alert: ZCryptKernelBackendDegraded
-  expr: zcrypt_kernel_crypto_algorithms{kind="hardware"} < 28
+  expr: zcrypt_kernel_crypto_algorithms{kind="hardware"} < 30
   for: 30m
   annotations:
     summary: Fewer algorithms dispatched to hardware than expected
@@ -629,6 +633,89 @@ cannot satisfy them.
 
 ---
 
+## 🔑 HMAC & CMAC: Keyed Message Authentication
+
+KMAC is the keyed member of the CPACF digest family. Like SHA-3 and SHAKE it has
+no STFLE facility bit of its own, so its presence is read from the Query
+instruction's function-code bitmap. On this machine the `KMAC` line reports:
+
+```
+KMAC  (Cipher Message w/ Auth)  : f0 70 38 38 00 00 00 00 00 00 00 00 00 00 f0 f1
+```
+
+Byte 2 is `0x38`, the CMAC group at function codes 18/19/20 (AES-128/192/256).
+Bytes 14-15 are `f0 f1`: codes 112-115 are HMAC-SHA-224/256/384/512, codes
+120-123 are the PHMAC variants, and code 127 is Query Authentication
+Information (MSA-13). HMAC-SHA-256 is code 113 and HMAC-SHA-512 is code 115.
+
+### HMAC-SHA-256 / HMAC-SHA-512
+
+The reference implementation wraps `crypto/hmac` over `crypto/sha256` and
+`crypto/sha512` with a streaming API. Correctness is pinned to RFC 4231
+(FIPS 198-1): Test Cases 1-6 for both variants plus Test Case 7 for SHA-512,
+including the truncated Test Case 5 MAC. The AF_ALG path binds the kernel's
+`hmac(sha256)` / `hmac(sha512)` algorithms, installs the key before `accept4`,
+and runs every vector through the hardware path as well as the software one.
+Both paths agree bit for bit on all of them.
+
+The kernel dispatches the keyed hash to the KMAC driver:
+
+```
+name         : hmac(sha256)
+driver       : hmac(sha256-s390)
+priority     : 300
+selftest     : passed
+```
+
+Measured with a 32-byte key, MB/s:
+
+| Variant | Message | Pure Go | CPACF (AF_ALG) | HW/SW |
+| --- | ---: | ---: | ---: | ---: |
+| HMAC-SHA-256 | 1 KiB | 1,775 | 370 | 0.21× |
+| HMAC-SHA-256 | 64 KiB | 3,792 | 3,407 | 0.90× |
+| HMAC-SHA-512 | 1 KiB | 1,845 | 370 | 0.20× |
+| HMAC-SHA-512 | 64 KiB | 6,082 | 4,937 | 0.81× |
+
+The hardware column is real KMAC, not a software fallback: the sums match the
+reference implementation on every RFC 4231 case. The shape is the surprise. At
+1 KiB the AF_ALG path runs at about 370 MB/s, below the in-process software
+path, because each MAC pays a socket bind, a key installation and a finalise
+round trip. At 64 KiB the per-call cost is amortised and the gap narrows to
+10-20%, but the hardware path still does not overtake the software one at these
+sizes. Reaching KMAC without the syscall boundary would need a direct in-process
+caller; the project does not have one, so it reports the AF_ALG number rather
+than extrapolating a speedup.
+
+### AES-CMAC: the kernel does not expose it
+
+AES-CMAC is implemented in pure Go against NIST SP 800-38B, with the
+publication's known-answer vectors and the subkey derivation checked before any
+timing runs. Measured throughput at 64 KiB is about 190 MB/s:
+
+| Implementation | Path | Throughput (MB/s) |
+| --- | --- | ---: |
+| CMAC-AES-256 | pure Go (SP 800-38B) | ~190 @ 64 KiB |
+| CMAC-AES-256 | AF_ALG `cmac(aes)` | unavailable (ENOENT) |
+
+The AF_ALG path deliberately reports failure rather than a number. On this 5.15
+kernel the `cmac` module loads and registers the *template*, but nothing
+creates a `cmac(aes)` *instance*: `/proc/crypto` has no such entry, and a bind
+for `shash/cmac(aes)` or `skcipher/cmac(aes)` fails with `ENOENT`:
+
+```
+cmac: AF_ALG hardware path unavailable:
+  af_alg: bind(shash/cmac(aes)): no such file or directory
+```
+
+That is an `ErrCMACUnavailable`, not an error hidden behind a fabricated
+hardware figure. The instruction support is there — the Query bitmap's CMAC
+group 18/19/20 is set — but the kernel crypto API does not publish it, so
+userspace cannot reach it through AF_ALG. This is the same honest gap as
+SHAKE128/SHAKE256 above, and for the same reason: the silicon has the function,
+the kernel interface does not.
+
+---
+
 ## 🔏 ECC & Digital Signatures
 
 MSA-9 added `KDSA` (Compute Digital Signature Authentication). This machine
@@ -703,7 +790,7 @@ throughput:
 | Source | Throughput | Note |
 |--------|-----------:|------|
 | `crypto/rand` | 389 MB/s | Go ChaCha20 DRBG, not PRNO |
-| `/dev/hwrng` | 2.31 MB/s | CPACF TRNG, root-only, 32-byte driver reads |
+| `/dev/hwrng` | 0.5–2.3 MB/s | CPACF TRNG, root-only, 32-byte driver reads; rate varies with TRNG load |
 | `entropy_avail` | 256/256 bits | pool full; `getrandom(2)` will not block |
 
 ### Randomness smoke tests
