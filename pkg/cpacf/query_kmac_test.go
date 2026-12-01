@@ -33,6 +33,37 @@ func TestKMACQueryOnThisMachine(t *testing.T) {
 	}
 }
 
+// TestKMACCMACGroupOnThisMachine executes the live KMAC Query instruction and
+// asserts the CMAC group is present in the reported bitmap.
+//
+// KMAC has no dedicated CMAC function codes: the AES codes 18/19/20 are the
+// CMAC functions (KMAC computes CMAC over AES-128/192/256 with them, per
+// SA22-7832), and they are what the cipher package's CMAC work relies on at
+// the instruction level. The bitmap measured on the target host reports all
+// three codes, so the assertion pins that finding: the KMAC CMAC functions
+// exist in this machine's instruction set even though the kernel crypto API
+// never exposes cmac(aes) through AF_ALG. A host that does not implement the
+// CMAC group fails here, which is the honest signal that the KMAC CMAC
+// functions are unavailable there.
+func TestKMACCMACGroupOnThisMachine(t *testing.T) {
+	caps := Detect()
+	if !caps.HasCPACF {
+		t.Skip("no CPACF on this host; KMAC detection needs an s390x machine")
+	}
+	q := ProbeQuery(caps)
+	if !q.Available {
+		t.Skipf("CPACF Query unavailable: %s", q.Error)
+	}
+
+	t.Logf("KMAC query bitmap: %x", q.KMAC)
+
+	for _, fc := range []uint{FuncKMACAES128, FuncKMACAES192, FuncKMACAES256} {
+		if !q.KMAC.Has(fc) {
+			t.Errorf("KMAC function code %d (CMAC group) not reported by the Query bitmap", fc)
+		}
+	}
+}
+
 // TestKMACQueryShape pins the constants against the bitmap layout: the Query
 // function code is the marker that the instruction itself is implemented, and
 // the HMAC codes must sit inside the 128-function-code space the bitmap

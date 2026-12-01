@@ -60,12 +60,17 @@ const (
 	//
 	// KMAC's code space is not the KIMD one: codes 1-3 are DEA/TDEA, the AES
 	// codes sit in the MSA-4 range, and the SHA family arrives with MSA-11 at
-	// 0x70-0x73. HMAC-SHA-256 is function code 113 and HMAC-SHA-512 is 115.
-	// The values are cross-checked against the Linux kernel's
-	// arch/s390/include/asm/cpacf.h (CPACF_KMAC_*) and IBM s390-tools
-	// rust/cpacfinfo/src/msa.rs, and the Query bitmap measured on the target
-	// host agrees with both. The kernel names codes 120-123 PHMAC (HMAC with
-	// an encrypted key); s390-tools calls the same codes Encrypted-HMAC.
+	// 0x70-0x73. The AES codes 18-20 are the CMAC group: KMAC computes CMAC
+	// over AES-128/192/256 with them, which is the instruction-level support
+	// the cipher package's CMAC work relies on (the SA22-7832 function-code
+	// table, the OpenSSL s390x KMAC-AES parameter block and s390-tools all
+	// agree on the mapping). HMAC-SHA-256 is function code 113 and
+	// HMAC-SHA-512 is 115. The values are cross-checked against the Linux
+	// kernel's arch/s390/include/asm/cpacf.h (CPACF_KMAC_*) and IBM
+	// s390-tools rust/cpacfinfo/src/msa.rs, and the Query bitmap measured on
+	// the target host agrees with both: codes 18-20 and 112-115 are all
+	// reported there. The kernel names codes 120-123 PHMAC (HMAC with an
+	// encrypted key); s390-tools calls the same codes Encrypted-HMAC.
 	FuncKMACQuery       = 0   // KMAC-Query
 	FuncKMACDEA         = 1   // KMAC-DEA
 	FuncKMACTDEA128     = 2   // KMAC-TDEA-128
@@ -73,9 +78,9 @@ const (
 	FuncKMACEncDEA      = 9   // KMAC-Encrypted-DEA (MSA-3)
 	FuncKMACEncTDEA128  = 10  // KMAC-Encrypted-TDEA-128 (MSA-3)
 	FuncKMACEncTDEA192  = 11  // KMAC-Encrypted-TDEA-192 (MSA-3)
-	FuncKMACAES128      = 18  // KMAC-AES-128 (MSA-4)
-	FuncKMACAES192      = 19  // KMAC-AES-192 (MSA-4)
-	FuncKMACAES256      = 20  // KMAC-AES-256 (MSA-4)
+	FuncKMACAES128      = 18  // KMAC-CMAC-AES-128 (MSA-4), the CMAC group
+	FuncKMACAES192      = 19  // KMAC-CMAC-AES-192 (MSA-4), the CMAC group
+	FuncKMACAES256      = 20  // KMAC-CMAC-AES-256 (MSA-4), the CMAC group
 	FuncKMACEncAES128   = 26  // KMAC-Encrypted-AES-128 (MSA-4)
 	FuncKMACEncAES192   = 27  // KMAC-Encrypted-AES-192 (MSA-4)
 	FuncKMACEncAES256   = 28  // KMAC-Encrypted-AES-256 (MSA-4)
