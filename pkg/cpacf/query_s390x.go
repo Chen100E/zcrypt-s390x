@@ -17,10 +17,13 @@ package cpacf
 //   - A facility bit states that an instruction exists; the Query bitmap states
 //     which key sizes and modes that instruction supports.
 //
-// Only instructions whose mnemonics the Go assembler recognises are used here.
-// PCKMO (MSA-3), KMO/KMF (MSA-4) and PRNO (MSA-5) have no Go mnemonic; their
-// presence is established from STFLE facility bits, which is authoritative for
-// exactly those levels because each owns a dedicated facility bit.
+// Only instructions whose mnemonics the Go assembler recognises are used here,
+// with one exception: KMAC. The KMAC opcode exists in the assembler's opcode
+// table but the mnemonic was never added, so its Query is emitted as a raw
+// instruction word in query_s390x.s. PCKMO (MSA-3), KMO/KMF (MSA-4) and PRNO
+// (MSA-5) also have no Go mnemonic; their presence is established from STFLE
+// facility bits, which is authoritative for exactly those levels because each
+// owns a dedicated facility bit.
 //
 // The instruction encodings and register conventions mirror the Go runtime's
 // own internal/cpu implementation for s390x.
@@ -44,6 +47,7 @@ func ProbeQuery(caps HardwareCapabilities) Query {
 		KIMD:      kimdQuery(),
 		KLMD:      klmdQuery(),
 		KDSA:      kdsaQuery(),
+		KMAC:      kmacQuery(),
 	}
 }
 
@@ -56,3 +60,4 @@ func kmaQuery() FunctionBitmap
 func kimdQuery() FunctionBitmap
 func klmdQuery() FunctionBitmap
 func kdsaQuery() FunctionBitmap
+func kmacQuery() FunctionBitmap

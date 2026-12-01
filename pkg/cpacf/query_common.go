@@ -56,6 +56,39 @@ const (
 	FuncKDSASignEd448     = 34 // KDSA-EdDSA-Sign-Ed448 (MSA-9)
 	FuncKDSAVerifyEd448   = 35 // KDSA-EdDSA-Verify-Ed448 (MSA-9)
 
+	// KMAC (Compute Message Authentication Code) function codes (MSA-11).
+	//
+	// KMAC's code space is not the KIMD one: codes 1-3 are DEA/TDEA, the AES
+	// codes sit in the MSA-4 range, and the SHA family arrives with MSA-11 at
+	// 0x70-0x73. HMAC-SHA-256 is function code 113 and HMAC-SHA-512 is 115.
+	// The values are cross-checked against the Linux kernel's
+	// arch/s390/include/asm/cpacf.h (CPACF_KMAC_*) and IBM s390-tools
+	// rust/cpacfinfo/src/msa.rs, and the Query bitmap measured on the target
+	// host agrees with both. The kernel names codes 120-123 PHMAC (HMAC with
+	// an encrypted key); s390-tools calls the same codes Encrypted-HMAC.
+	FuncKMACQuery       = 0   // KMAC-Query
+	FuncKMACDEA         = 1   // KMAC-DEA
+	FuncKMACTDEA128     = 2   // KMAC-TDEA-128
+	FuncKMACTDEA192     = 3   // KMAC-TDEA-192
+	FuncKMACEncDEA      = 9   // KMAC-Encrypted-DEA (MSA-3)
+	FuncKMACEncTDEA128  = 10  // KMAC-Encrypted-TDEA-128 (MSA-3)
+	FuncKMACEncTDEA192  = 11  // KMAC-Encrypted-TDEA-192 (MSA-3)
+	FuncKMACAES128      = 18  // KMAC-AES-128 (MSA-4)
+	FuncKMACAES192      = 19  // KMAC-AES-192 (MSA-4)
+	FuncKMACAES256      = 20  // KMAC-AES-256 (MSA-4)
+	FuncKMACEncAES128   = 26  // KMAC-Encrypted-AES-128 (MSA-4)
+	FuncKMACEncAES192   = 27  // KMAC-Encrypted-AES-192 (MSA-4)
+	FuncKMACEncAES256   = 28  // KMAC-Encrypted-AES-256 (MSA-4)
+	FuncKMACHMACSHA224  = 112 // KMAC-HMAC-SHA-224 (MSA-11)
+	FuncKMACHMACSHA256  = 113 // KMAC-HMAC-SHA-256 (MSA-11)
+	FuncKMACHMACSHA384  = 114 // KMAC-HMAC-SHA-384 (MSA-11)
+	FuncKMACHMACSHA512  = 115 // KMAC-HMAC-SHA-512 (MSA-11)
+	FuncKMACPHMACSHA224 = 120 // KMAC-PHMAC-SHA-224 (MSA-11)
+	FuncKMACPHMACSHA256 = 121 // KMAC-PHMAC-SHA-256 (MSA-11)
+	FuncKMACPHMACSHA384 = 122 // KMAC-PHMAC-SHA-384 (MSA-11)
+	FuncKMACPHMACSHA512 = 123 // KMAC-PHMAC-SHA-512 (MSA-11)
+	FuncKMACQAI         = 127 // KMAC-Query-Authentication-Information (MSA-13)
+
 	FuncQAI = 127 // Query Authentication Information (MSA-13)
 )
 
@@ -104,6 +137,7 @@ type Query struct {
 	KIMD  FunctionBitmap `json:"kimd"`
 	KLMD  FunctionBitmap `json:"klmd"`
 	KDSA  FunctionBitmap `json:"kdsa"`
+	KMAC  FunctionBitmap `json:"kmac"`
 }
 
 // HasQAI reports whether the MSA-13 Query Authentication Information function
