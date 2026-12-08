@@ -1,0 +1,23 @@
+{
+  "schema_version": "pqc-capability/v1",
+  "host": "linuxone",
+  "arch": "s390x",
+  "openssl": "OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)",
+  "providers": [
+    {
+      "name": "OpenSSL Default Provider",
+      "version": "OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)",
+      "active": true
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "CEX/AP",
+      "state": "advertised"
+    },
+    {
+      "name": "openCryptoki/PKCS#11",
+      "state": "unavailable"
+    }
+  ]
+}
