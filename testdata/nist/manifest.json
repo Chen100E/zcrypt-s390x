@@ -1,0 +1,12 @@
+{
+  "schema": "nist-acvp-fixture-manifest/v1",
+  "source": "NIST ACVP-Server gen-val/json-files",
+  "source_commit": "15c0f3deeefbfa8cb6cd32a99e1ca3b738c66bf0",
+  "fixtures": [
+    {"algorithm":"ML-KEM-keyGen-FIPS203","path":"ML-KEM-keyGen-FIPS203.expectedResults.json","url":"https://raw.githubusercontent.com/usnistgov/ACVP-Server/15c0f3deeefbfa8cb6cd32a99e1ca3b738c66bf0/gen-val/json-files/ML-KEM-keyGen-FIPS203/expectedResults.json","sha256":"a253d0ad91c95ebea5b409673defef0aa49d65d4ed72286399e2e798ddf073a4"},
+    {"algorithm":"ML-KEM-encapDecap-FIPS203","path":"ML-KEM-encapDecap-FIPS203.expectedResults.json","url":"https://raw.githubusercontent.com/usnistgov/ACVP-Server/15c0f3deeefbfa8cb6cd32a99e1ca3b738c66bf0/gen-val/json-files/ML-KEM-encapDecap-FIPS203/expectedResults.json","sha256":"5f1544d9604ca27c0388d114344fa14ee4d8f8e902a1c13832aa8ff5db3c535d"},
+    {"algorithm":"ML-DSA-keyGen-FIPS204","path":"ML-DSA-keyGen-FIPS204.expectedResults.json","url":"https://raw.githubusercontent.com/usnistgov/ACVP-Server/15c0f3deeefbfa8cb6cd32a99e1ca3b738c66bf0/gen-val/json-files/ML-DSA-keyGen-FIPS204/expectedResults.json","sha256":"58dca0195226491c9cb117e1f0ec4cb11d4a1e3bd8b0f955371d80c99d4e8810"},
+    {"algorithm":"ML-DSA-sigGen-FIPS204","path":"ML-DSA-sigGen-FIPS204.expectedResults.json","url":"https://raw.githubusercontent.com/usnistgov/ACVP-Server/15c0f3deeefbfa8cb6cd32a99e1ca3b738c66bf0/gen-val/json-files/ML-DSA-sigGen-FIPS204/expectedResults.json","sha256":"7b70ffeba6efe24e90760c751a7ebc4907931600645ebfa3f8a2459164d0a95d"},
+    {"algorithm":"ML-DSA-sigVer-FIPS204","path":"ML-DSA-sigVer-FIPS204.expectedResults.json","url":"https://raw.githubusercontent.com/usnistgov/ACVP-Server/15c0f3deeefbfa8cb6cd32a99e1ca3b738c66bf0/gen-val/json-files/ML-DSA-sigVer-FIPS204/expectedResults.json","sha256":"33e0ea7dd9c3b0206712da50286ad746864371433977225ab77e8aae76358842"}
+  ]
+}

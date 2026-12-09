@@ -20,10 +20,12 @@ commit. The queue moves forward only; missed days are never backfilled.
 
 ## Ordered work queue
 
-3. [ ] Add NIST KAT fixtures and compatibility tests for ML-KEM and ML-DSA
+3. [x] Add NIST KAT fixtures and compatibility tests for ML-KEM and ML-DSA
    through an approved OpenSSL provider; when no provider exists, keep the
    harness explicit about unavailable status and add negative algorithm-
-   selection tests without fabricating KAT passes.
+   selection tests without fabricating KAT passes. ci17 has no active approved
+   PQC provider: the KAT harness is runnable and the PQC branch is explicitly
+   unavailable; this provider absence is a recorded blocker, not a KAT pass.
 5. [ ] Investigate openCryptoki/PKCS#11 mechanism enumeration and EP11/CEX
    availability on this guest; document exact hardware evidence required.
 7. [ ] Evaluate a real upstream provider or PKCS#11 compatibility contribution
