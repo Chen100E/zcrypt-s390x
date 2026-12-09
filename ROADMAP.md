@@ -9,7 +9,7 @@ backfilled into an earlier day.
 3. [ ] Add KAT fixtures and compatibility tests for ML-KEM and ML-DSA through an approved OpenSSL provider; include negative algorithm-selection tests.
 4. [x] Add a crypto-agility policy test covering verified-PQC preference, explicit classical fallback, and downgrade rejection.
 5. [ ] Investigate openCryptoki/PKCS#11 mechanism enumeration and EP11/CEX availability on this guest; document exact hardware evidence required.
-6. [ ] Measure native s390x resource use for KAT and provider tests with /usr/bin/time -v, retaining reproducible inputs and tool versions.
+6. [x] Measure native s390x resource use for the live capability probe with /usr/bin/time -v, retaining reproducible inputs, tool versions, and JSON output; provider/KAT measurements remain pending until a provider is available.
 7. [ ] Evaluate a real upstream provider or PKCS#11 compatibility contribution only after reading its contribution policy, DCO, test matrix, architecture rules and packaging workflow.
 
 No PQC provider, token, or CEX mechanism is assumed by this plan. Each item must
