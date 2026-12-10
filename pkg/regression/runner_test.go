@@ -2,6 +2,7 @@ package regression
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -362,6 +363,92 @@ func helperJob(p Plan, id, mode string) Job {
 	return j
 }
 
+func tapJob(p Plan, id, mode string) Job {
+	j := helperJob(p, id, mode)
+	j.Evidence = Evidence{Format: "tap13", MinimumExecuted: 1, MinimumVectors: 1}
+	return j
+}
+
+func TestTAP13EvidenceRejectsMalformedAndFalsePasses(t *testing.T) {
+	for _, mode := range []string{"tap-fail-zero", "tap-bailout", "tap-missing-plan", "tap-zero", "tap-allskip", "tap-invalid"} {
+		t.Run(mode, func(t *testing.T) {
+			p := validPlan(t)
+			p.Jobs = []Job{tapJob(p, mode, mode)}
+			r, err := Run(context.Background(), p)
+			if err == nil || r.Jobs[0].Status == Passed {
+				t.Fatalf("mode=%s result=%#v err=%v", mode, r, err)
+			}
+		})
+	}
+}
+
+func TestTAP13EvidenceRecordsTestsAndVectors(t *testing.T) {
+	p := validPlan(t)
+	p.Jobs = []Job{tapJob(p, "tap-pass", "tap-pass")}
+	r, err := Run(context.Background(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	j := r.Jobs[0]
+	if j.Executed != 1 || j.VectorCount != 105 || j.Skipped != 0 {
+		t.Fatalf("counts=%#v", j)
+	}
+	if strings.Contains(j.Output, "SECRET-SEED") || !j.OutputRedacted {
+		t.Fatalf("TAP raw output persisted: %#v", j)
+	}
+}
+
+func TestGitHeadSourceVerificationRejectsDirtyTrackedTree(t *testing.T) {
+	p := validPlan(t)
+	repo := p.Jobs[0].WorkDir
+	run := func(args ...string) string {
+		out, err := exec.Command("/usr/bin/git", append([]string{"-C", repo}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git: %v: %s", err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	run("init", "-q")
+	run("config", "user.name", "Test")
+	run("config", "user.email", "test@example.invalid")
+	path := filepath.Join(repo, "tracked.txt")
+	if err := os.WriteFile(path, []byte("clean\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	run("add", "tracked.txt")
+	run("commit", "-q", "-m", "base")
+	p.Jobs[0].SourceRevision = run("rev-parse", "HEAD")
+	p.Jobs[0].SourceVerification = "git-head"
+	if err := os.WriteFile(path, []byte("dirty\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r, err := Run(context.Background(), p)
+	if err == nil || r.Jobs[0].SourceVerified || !strings.Contains(r.Jobs[0].Error, "dirty") {
+		t.Fatalf("dirty source accepted: %#v err=%v", r, err)
+	}
+}
+
+func TestInputSHA256RejectsSymlinkedInput(t *testing.T) {
+	p := validPlan(t)
+	outside := filepath.Join(filepath.Dir(p.Jobs[0].WorkDir), "outside-vector.txt")
+	data := []byte("official vector\n")
+	if err := os.WriteFile(outside, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(p.Jobs[0].WorkDir, "vector.txt")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Fatal(err)
+	}
+	sum := fmt.Sprintf("%x", sha256.Sum256(data))
+	p.Jobs[0].SourceVerification = "input-sha256"
+	p.Jobs[0].SourceRevision = sum
+	p.Jobs[0].InputSHA256 = map[string]string{"vector.txt": sum}
+	r, err := Run(context.Background(), p)
+	if err == nil || r.Jobs[0].SourceVerified {
+		t.Fatalf("symlinked evidence input accepted: %#v err=%v", r, err)
+	}
+}
+
 func TestHelperProcess(t *testing.T) {
 	if os.Getenv("GO_WANT_HELPER_PROCESS") != "1" {
 		return
@@ -407,6 +494,27 @@ func TestHelperProcess(t *testing.T) {
 		os.Exit(0)
 	case mode == "no-evidence":
 		os.Stdout.WriteString("PASS but no structured evidence\n")
+		os.Exit(0)
+	case mode == "tap-pass":
+		os.Stdout.WriteString("# SECRET-SEED must be redacted\n# Completed 105 tests with 0 errors and 0 skipped\n1..1\nok 1 - official vectors\n")
+		os.Exit(0)
+	case mode == "tap-fail-zero":
+		os.Stdout.WriteString("# Completed 1 tests with 1 errors and 0 skipped\n1..1\nnot ok 1 - vector\n")
+		os.Exit(0)
+	case mode == "tap-bailout":
+		os.Stdout.WriteString("1..1\nBail out! crash\n")
+		os.Exit(0)
+	case mode == "tap-missing-plan":
+		os.Stdout.WriteString("ok 1 - no plan\n")
+		os.Exit(0)
+	case mode == "tap-zero":
+		os.Stdout.WriteString("1..0\n")
+		os.Exit(0)
+	case mode == "tap-allskip":
+		os.Stdout.WriteString("1..1\nok 1 - unavailable # SKIP no provider\n")
+		os.Exit(0)
+	case mode == "tap-invalid":
+		os.Stdout.WriteString("garbage\n1..1\nok x - malformed\n")
 		os.Exit(0)
 	case len(mode) > 12 && mode[:12] == "spawn-child:":
 		marker := mode[12:]

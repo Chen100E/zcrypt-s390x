@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/Chen100E/zcrypt-s390x/pkg/pqc"
 )
@@ -21,23 +22,23 @@ func run(name string, args ...string) string {
 }
 
 func main() {
-	providerText := run("openssl", "list", "-providers")
-	active := strings.Contains(strings.ToLower(providerText), "status: active")
-	providerName := "default"
-	if i := strings.Index(providerText, "name:"); i >= 0 {
-		line := strings.TrimSpace(strings.Split(strings.TrimSpace(providerText[i:]), "\n")[0])
-		providerName = strings.TrimSpace(strings.TrimPrefix(line, "name:"))
+	opensslBinary := os.Getenv("OPENSSL_BINARY")
+	if opensslBinary == "" {
+		opensslBinary = "openssl"
 	}
-	kem := run("openssl", "list", "-kem-algorithms")
-	sigs := run("openssl", "list", "-signature-algorithms")
+	providers, err := pqc.DiscoverOpenSSL(context.Background(), opensslBinary, 10*time.Second)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	version := run(opensslBinary, "version")
 	hardware := pqc.CollectPKCS11EP11(context.Background())
 	inv := pqc.Inventory{
 		SchemaVersion: "pqc-capability/v1",
 		Host:          run("hostname"),
 		Arch:          runtime.GOARCH,
-		OpenSSL:       run("openssl", "version"),
-		Providers: []pqc.Provider{{Name: providerName, Version: run("openssl", "version"), Active: active,
-			Algorithms: append(pqc.Normalize(providerName, "", active, "kem", kem), pqc.Normalize(providerName, "", active, "signature", sigs)...)}},
+		OpenSSL:       version,
+		Providers:     providers,
 		Interfaces: []pqc.Interface{
 			{Name: "CEX/AP", State: interfaceState("/dev/z90crypt", "/sys/bus/ap")},
 			{Name: "openCryptoki/PKCS#11", State: commandState("pkcs11-tool", "p11tool")},

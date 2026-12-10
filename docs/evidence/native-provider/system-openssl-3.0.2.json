@@ -1,0 +1,39 @@
+{
+  "schema_version": "pqc-capability/v1",
+  "host": "linuxone",
+  "arch": "s390x",
+  "openssl": "OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)",
+  "providers": [
+    {
+      "name": "default",
+      "version": "3.0.2",
+      "active": true
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "CEX/AP",
+      "state": "advertised"
+    },
+    {
+      "name": "openCryptoki/PKCS#11",
+      "state": "unavailable"
+    }
+  ],
+  "pkcs11": {
+    "module_paths": [],
+    "token_paths": [],
+    "slot_count": null,
+    "enumeration_state": "not_enumerated",
+    "mechanisms": [],
+    "unavailable_reason": "no pkcs11-tool, p11tool, or pkcsconf executable; mechanisms unavailable"
+  },
+  "ep11": {
+    "device_path": "/dev/z90crypt",
+    "device_major": 10,
+    "device_minor": 120,
+    "cards": [],
+    "ep11_available": false,
+    "reason": "no online EP11 CEX card and enumerated PQC mechanism evidence"
+  }
+}

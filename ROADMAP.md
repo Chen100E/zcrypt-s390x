@@ -61,6 +61,15 @@ commit. The queue moves forward only; missed days are never backfilled.
 13. [ ] Freeze the 4 vCPU / 12 GB RAM / 150 GB disk application evidence pack,
     mapping each requested resource to measured build/test/cache/artifact use.
 
+
+## Provider sprint evidence (2026-12-10)
+
+- [x] Build the official OpenSSL 3.5.10 LTS patch release from the published tarball (`809c7302...ca03`) with a signature-checked private GNU Make 4.4.1 bootstrap; all prefix, modules, and configuration remain under `/root/ci17-crypto-workloads/native-openssl`.
+- [x] Replace provider discovery's fail-open parsing with timeout/error propagation and independent canonical-name, alias, provider-ID, and algorithm records. The OpenSSL 3.5.10 default provider is accepted as a valid PQC provider; `version`/`status` metadata is not mistaken for a provider or algorithm.
+- [x] Execute official OpenSSL `evp_test` ML-KEM and ML-DSA ACVP-derived files through strict TAP evidence. The schema separates terminal TAP test count from official vector count and rejects bailout, missing/zero plan, invalid, all-skip, truncated, and exit-zero failure output.
+- [x] Bind provider matrix inputs to SHA-256 checksums and reject dirty git trees and symlinked input files. Preserve raw streams only as hashes; stored evidence is redacted.
+- [ ] Resource evidence is still insufficient by itself for 12 GB RAM or 150 GB disk. The current one/two-worker native provider runs are bounded measurements on 2 vCPU/4 GB; capacity claims remain a measured plan, not a conclusion.
+
 ## 2026-12-25 application-readiness deadline
 
 The development and evidence package must be frozen by 2026-12-24 23:59 CST;

@@ -1,11 +1,12 @@
 package pqc
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"strings"
+	"time"
 )
 
 type KATState string
@@ -34,23 +35,7 @@ type katFixture struct {
 }
 
 func ProbeOpenSSLPQC() (bool, string) {
-	providers, err := exec.Command("openssl", "list", "-providers").CombinedOutput()
-	if err != nil {
-		return false, fmt.Sprintf("openssl list -providers failed: %v", err)
-	}
-	signatures, _ := exec.Command("openssl", "list", "-signature-algorithms").CombinedOutput()
-	kems, _ := exec.Command("openssl", "list", "-kem-algorithms").CombinedOutput()
-	all := strings.ToUpper(string(signatures) + "\n" + string(kems))
-	if !strings.Contains(all, "ML-KEM") || !strings.Contains(all, "ML-DSA") {
-		return false, "active OpenSSL providers do not advertise both ML-KEM and ML-DSA"
-	}
-	for _, line := range strings.Split(string(providers), "\n")[1:] {
-		name := strings.TrimSpace(line)
-		if name != "" && !strings.EqualFold(name, "default") && !strings.HasPrefix(name, "name:") {
-			return true, "active non-default provider advertises ML-KEM and ML-DSA"
-		}
-	}
-	return false, "only the OpenSSL default provider is active"
+	return ProbeOpenSSLPQCWithBinary(context.Background(), "openssl", 10*time.Second)
 }
 
 func LoadKATManifest(path string) error {
@@ -78,7 +63,7 @@ func RunKAT(manifestPath, algorithm string) KATResult {
 	if !ok {
 		return KATResult{Algorithm: algorithm, State: KATUnavailable, Reason: reason}
 	}
-	return KATResult{Algorithm: algorithm, State: KATSkip, Reason: "provider detected but no approved compatibility adapter is configured"}
+	return KATResult{Algorithm: algorithm, State: KATSkip, Reason: "legacy RunKAT is nonexecuting: manifest metadata is not consumed as vector evidence; use the audited regression adapter"}
 }
 
 func SelectRequested(requested string, candidates []Algorithm, policy Policy) (Selection, error) {

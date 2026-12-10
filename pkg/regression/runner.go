@@ -14,7 +14,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -47,6 +49,7 @@ func (d *Duration) UnmarshalJSON(b []byte) error {
 type Evidence struct {
 	Format          string `json:"format"`
 	MinimumExecuted int    `json:"minimum_executed"`
+	MinimumVectors  int    `json:"minimum_vectors,omitempty"`
 }
 type Job struct {
 	ID                 string            `json:"id"`
@@ -63,6 +66,7 @@ type Job struct {
 	Timeout            Duration          `json:"timeout"`
 	OutputLimitBytes   int64             `json:"output_limit_bytes"`
 	Evidence           Evidence          `json:"evidence"`
+	InputSHA256        map[string]string `json:"input_sha256,omitempty"`
 }
 type Plan struct {
 	SchemaVersion       string   `json:"schema_version"`
@@ -104,6 +108,7 @@ type JobResult struct {
 	Executed           int    `json:"executed"`
 	Skipped            int    `json:"skipped"`
 	FailedTests        int    `json:"failed_tests"`
+	VectorCount        int    `json:"vector_count"`
 	Output             string `json:"output"`
 	OutputBytes        int64  `json:"output_bytes"`
 	OutputTruncated    bool   `json:"output_truncated"`
@@ -173,7 +178,7 @@ func ValidatePlan(p *Plan) error {
 		if j.SourceVerification == "" {
 			j.SourceVerification = "declared"
 		}
-		if j.SourceVerification != "declared" && j.SourceVerification != "git-head" {
+		if j.SourceVerification != "declared" && j.SourceVerification != "git-head" && j.SourceVerification != "input-sha256" {
 			return fmt.Errorf("job %s invalid source verification mode", j.ID)
 		}
 		if j.SourceVerification == "git-head" && !isCommitHash(j.SourceRevision) {
@@ -196,8 +201,21 @@ func ValidatePlan(p *Plan) error {
 				return fmt.Errorf("job %s invalid or sensitive environment key %q", j.ID, k)
 			}
 		}
-		if j.Evidence.Format != "go-test-json" || j.Evidence.MinimumExecuted < 1 {
+		if (j.Evidence.Format != "go-test-json" && j.Evidence.Format != "tap13") || j.Evidence.MinimumExecuted < 1 {
 			return fmt.Errorf("job %s invalid evidence policy", j.ID)
+		}
+		if j.Evidence.Format == "tap13" && j.Evidence.MinimumVectors < 1 {
+			return fmt.Errorf("job %s TAP evidence requires minimum_vectors", j.ID)
+		}
+		if j.SourceVerification == "input-sha256" {
+			if len(j.InputSHA256) == 0 {
+				return fmt.Errorf("job %s input-sha256 requires inputs", j.ID)
+			}
+			for rel, sum := range j.InputSHA256 {
+				if rel == "" || filepath.IsAbs(rel) || strings.HasPrefix(filepath.Clean(rel), "..") || !isCommitHash(sum) || len(sum) != 64 {
+					return fmt.Errorf("job %s invalid input checksum", j.ID)
+				}
+			}
 		}
 	}
 	return nil
@@ -314,6 +332,8 @@ func cancelledBeforeStart(j Job, err error) JobResult {
 
 type cappedWriter struct {
 	mu        sync.Mutex
+	format    string
+	raw       bytes.Buffer
 	buf       bytes.Buffer
 	line      bytes.Buffer
 	cap       int64
@@ -326,7 +346,9 @@ type cappedWriter struct {
 	redacted  bool
 }
 
-func newCappedWriter(cap int64) *cappedWriter { return &cappedWriter{cap: cap, h: sha256.New()} }
+func newCappedWriter(cap int64, format string) *cappedWriter {
+	return &cappedWriter{cap: cap, h: sha256.New(), format: format}
+}
 func (w *cappedWriter) consumeLine(line []byte) {
 	var e struct{ Action, Test, Package string }
 	if json.Unmarshal(line, &e) != nil {
@@ -351,6 +373,16 @@ func (w *cappedWriter) consumeLine(line []byte) {
 func (w *cappedWriter) storeLine(line []byte, newline bool) {
 	w.consumeLine(line)
 	stored := line
+	if w.format == "tap13" {
+		trim := strings.TrimSpace(string(line))
+		keep := strings.HasPrefix(trim, "1..") || strings.HasPrefix(trim, "ok ") || strings.HasPrefix(trim, "not ok ") || strings.HasPrefix(strings.ToLower(trim), "bail out!") || strings.Contains(trim, "Completed ")
+		if !keep {
+			w.redacted = true
+			return
+		}
+		stored = []byte(trim)
+		w.redacted = true
+	}
 	var event map[string]any
 	if json.Unmarshal(line, &event) == nil {
 		if _, ok := event["Output"]; ok {
@@ -389,6 +421,14 @@ func (w *cappedWriter) Write(p []byte) (int, error) {
 	defer w.mu.Unlock()
 	w.total += int64(len(p))
 	_, _ = w.h.Write(p)
+	if w.raw.Len() < MaxJobOutputBytes {
+		remain := MaxJobOutputBytes - w.raw.Len()
+		q := p
+		if len(q) > remain {
+			q = q[:remain]
+		}
+		_, _ = w.raw.Write(q)
+	}
 	for _, b := range p {
 		if b == '\n' {
 			w.storeLine(w.line.Bytes(), true)
@@ -436,6 +476,42 @@ func runJob(ctx context.Context, j Job) JobResult {
 			jr.WallMillis = time.Since(start).Milliseconds()
 			return jr
 		}
+		status := exec.CommandContext(jctx, "/usr/bin/git", "-C", j.WorkDir, "status", "--porcelain", "--untracked-files=no")
+		dirty, err := status.Output()
+		if err != nil || len(bytes.TrimSpace(dirty)) != 0 {
+			jr.Status = Failed
+			jr.ResourceScope = "source verification only"
+			jr.Error = "source worktree is dirty"
+			jr.WallMillis = time.Since(start).Milliseconds()
+			return jr
+		}
+		jr.SourceVerified = true
+	}
+	if j.SourceVerification == "input-sha256" {
+		for rel, expected := range j.InputSHA256 {
+			path := filepath.Join(j.WorkDir, filepath.Clean(rel))
+			info, err := os.Lstat(path)
+			if err != nil || !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
+				jr.Status = Failed
+				jr.ResourceScope = "source verification only"
+				jr.Error = fmt.Sprintf("input is not a regular non-symlink file: %s", rel)
+				return jr
+			}
+			data, err := os.ReadFile(path)
+			if err != nil {
+				jr.Status = Failed
+				jr.ResourceScope = "source verification only"
+				jr.Error = fmt.Sprintf("verify input %s: %v", rel, err)
+				return jr
+			}
+			sum := sha256.Sum256(data)
+			if !strings.EqualFold(hex.EncodeToString(sum[:]), expected) {
+				jr.Status = Failed
+				jr.ResourceScope = "source verification only"
+				jr.Error = fmt.Sprintf("input checksum mismatch: %s", rel)
+				return jr
+			}
+		}
 		jr.SourceVerified = true
 	}
 	cmd := exec.Command(j.Exec, j.Args...)
@@ -445,7 +521,7 @@ func runJob(ctx context.Context, j Job) JobResult {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	out := newCappedWriter(j.OutputLimitBytes)
+	out := newCappedWriter(j.OutputLimitBytes, j.Evidence.Format)
 	cmd.Stdout = out
 	cmd.Stderr = out
 	if err := cmd.Start(); err != nil {
@@ -470,6 +546,10 @@ func runJob(ctx context.Context, j Job) JobResult {
 	}
 	jr.WallMillis = time.Since(start).Milliseconds()
 	jr.Output, jr.OutputBytes, jr.OutputTruncated, jr.OutputRedacted, jr.OutputSHA256, jr.Executed, jr.Skipped, jr.FailedTests = out.snapshot()
+	var tapErr error
+	if j.Evidence.Format == "tap13" {
+		jr.Executed, jr.Skipped, jr.FailedTests, jr.VectorCount, tapErr = parseTAP13(out.raw.String())
+	}
 	if ps := cmd.ProcessState; ps != nil {
 		jr.ExitCode = ps.ExitCode()
 		jr.UserCPUMillis = ps.UserTime().Milliseconds()
@@ -484,6 +564,21 @@ func runJob(ctx context.Context, j Job) JobResult {
 	if waitErr != nil {
 		jr.Status = Failed
 		jr.Error = waitErr.Error()
+		return jr
+	}
+	if jr.OutputTruncated && j.Evidence.Format == "tap13" {
+		jr.Status = Failed
+		jr.Error = "truncated TAP evidence"
+		return jr
+	}
+	if tapErr != nil {
+		jr.Status = Failed
+		jr.Error = tapErr.Error()
+		return jr
+	}
+	if j.Evidence.Format == "tap13" && jr.VectorCount < j.Evidence.MinimumVectors {
+		jr.Status = Failed
+		jr.Error = fmt.Sprintf("expected at least %d vectors, got %d", j.Evidence.MinimumVectors, jr.VectorCount)
 		return jr
 	}
 	if jr.FailedTests > 0 {
@@ -503,6 +598,80 @@ func runJob(ctx context.Context, j Job) JobResult {
 	}
 	jr.Status = Passed
 	return jr
+}
+
+var tapPlanRE = regexp.MustCompile(`^1\.\.([0-9]+)(?:\s*#.*)?$`)
+var tapResultRE = regexp.MustCompile(`^(ok|not ok)\s+([0-9]+)(?:\s*[-#].*)?$`)
+var tapSummaryRE = regexp.MustCompile(`Completed\s+([0-9]+)\s+tests\s+with\s+([0-9]+)\s+errors\s+and\s+([0-9]+)\s+skipped`)
+
+func parseTAP13(raw string) (executed, skipped, failed, vectors int, err error) {
+	plan, results, summaries := -1, 0, 0
+	for _, rawLine := range strings.Split(raw, "\n") {
+		if strings.TrimSpace(rawLine) == "" {
+			continue
+		}
+		trim := strings.TrimSpace(rawLine)
+		lower := strings.ToLower(trim)
+		if strings.HasPrefix(lower, "bail out!") {
+			return 0, 0, 1, 0, fmt.Errorf("TAP bailout")
+		}
+		if m := tapSummaryRE.FindStringSubmatch(trim); m != nil {
+			n, _ := strconv.Atoi(m[1])
+			e, _ := strconv.Atoi(m[2])
+			sk, _ := strconv.Atoi(m[3])
+			vectors = n
+			summaries++
+			if e > 0 {
+				failed += e
+			}
+			_ = sk
+			continue
+		}
+		indented := len(rawLine) != len(strings.TrimLeft(rawLine, " \t"))
+		if m := tapPlanRE.FindStringSubmatch(trim); m != nil {
+			if !indented {
+				if plan >= 0 {
+					return 0, 0, 1, 0, fmt.Errorf("multiple TAP plans")
+				}
+				plan, _ = strconv.Atoi(m[1])
+			}
+			continue
+		}
+		if m := tapResultRE.FindStringSubmatch(trim); m != nil {
+			if strings.HasPrefix(m[1], "not") {
+				failed++
+			}
+			if !indented {
+				results++
+				if strings.Contains(strings.ToUpper(trim), "# SKIP") {
+					skipped++
+				} else {
+					executed++
+				}
+			}
+			continue
+		}
+		if strings.HasPrefix(trim, "#") {
+			continue
+		}
+		return 0, 0, 1, 0, fmt.Errorf("invalid TAP line")
+	}
+	if plan <= 0 {
+		return executed, skipped, failed, vectors, fmt.Errorf("TAP missing or zero plan")
+	}
+	if results != plan {
+		return executed, skipped, failed, vectors, fmt.Errorf("TAP plan mismatch: plan=%d results=%d", plan, results)
+	}
+	if executed == 0 {
+		return executed, skipped, failed, vectors, fmt.Errorf("TAP has zero executed tests")
+	}
+	if summaries != 1 {
+		return executed, skipped, failed, vectors, fmt.Errorf("TAP missing unique vector summary")
+	}
+	if failed > 0 {
+		return executed, skipped, failed, vectors, fmt.Errorf("TAP contains failures")
+	}
+	return executed, skipped, failed, vectors, nil
 }
 
 func WriteArtifacts(p Plan, r Result) (string, error) {

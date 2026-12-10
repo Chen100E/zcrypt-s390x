@@ -1,3 +1,15 @@
+
+## Native OpenSSL provider evidence
+
+The ci17 provider sprint builds OpenSSL 3.5.10 (the current 3.5 LTS patch release) and GNU Make 4.4.1 entirely under `/root/ci17-crypto-workloads/native-openssl`; it does not replace system OpenSSL, libcrypto, modules, or trust configuration. The default provider advertises ML-KEM-512/768/1024 and ML-DSA-44/65/87, and the official OpenSSL `evp_test` ACVP-derived files execute exact keygen, encapsulation/decapsulation, signature-generation, and signature-verification vectors. Capability listing is kept separate from usable/KAT evidence.
+
+Reproduce the recorded native matrix on ci17:
+
+```bash
+/root/zcrypt-s390x/scripts/reproduce-native-provider.sh
+```
+
+Evidence, checksums, timing/resource records, strict TAP adapter, and the system OpenSSL 3.0.2 comparison are documented in [`docs/native-provider-matrix.md`](docs/native-provider-matrix.md). This is provider software evidence, not CPACF-PQC or FIPS certification.
 # ZCrypt-s390x 🔐
 
 [![Multi-Arch Crypto CI](https://github.com/Chen100E/zcrypt-s390x/actions/workflows/ci.yml/badge.svg)](Chen100E/zcrypt-s390x/actions/workflows/ci.yml)

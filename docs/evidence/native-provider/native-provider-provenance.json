@@ -1,0 +1,73 @@
+{
+  "schema": "native-provider-provenance/v1",
+  "official": {
+    "source_url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+    "version": "3.5.10",
+    "release_date": "2026-12-01",
+    "series": "3.5 LTS",
+    "support_until": "2030-04-08",
+    "tar_sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03",
+    "published_sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03 *openssl-3.5.10.tar.gz",
+    "tag_ref": "777d7e2866af4d21e9b1080c696ba5422b953d4f",
+    "release_notes": "https://openssl-library.org/news/openssl-3.5-notes/",
+    "release_policy": "https://openssl-library.org/policies/releasestrat",
+    "advisory": "https://openssl-library.org/news/secadv/20261201.txt"
+  },
+  "gnu_make": {
+    "version": "4.4.1",
+    "tar_sha256": "dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3",
+    "signature": "good signature from GNU make maintainer; key expired, archive hash and signature log retained",
+    "signature_log": "logs/make-signature.log"
+  },
+  "build": {
+    "prefix": "/root/ci17-crypto-workloads/native-openssl/prefix/openssl-3.5.10",
+    "module_dir": "/root/ci17-crypto-workloads/native-openssl/prefix/openssl-3.5.10/lib/ossl-modules",
+    "config_dir": "/root/ci17-crypto-workloads/native-openssl/prefix/openssl-3.5.10/ssl",
+    "source_du_bytes": 982794395,
+    "prefix_du_bytes": 25390055,
+    "download_du_bytes": 59586105,
+    "build_j1_time": {
+      "Elapsed (wall clock) time (h:mm:ss or m:ss)": null,
+      "User time (seconds)": "285.27",
+      "System time (seconds)": "27.39",
+      "Maximum resident set size (kbytes)": "130236",
+      "Exit status": "0"
+    },
+    "make_bootstrap_time": {
+      "Elapsed (wall clock) time (h:mm:ss or m:ss)": null,
+      "User time (seconds)": "4.82",
+      "System time (seconds)": "0.31",
+      "Maximum resident set size (kbytes)": "46948",
+      "Exit status": "0"
+    }
+  },
+  "comparison": {
+    "system": "OpenSSL 3.0.2 system provider; no ML-KEM/ML-DSA algorithms usable/listed",
+    "native": "OpenSSL 3.5.10 default provider advertises ML-KEM-512/768/1024 and ML-DSA-44/65/87; listing is advertisement only until vector tests pass",
+    "system_json": "evidence/system-openssl-3.0.2.json",
+    "native_json": "evidence/native-openssl-3.5.10.json",
+    "negative_tests": "evidence/openssl-negative-tests.json"
+  },
+  "matrix": {
+    "w1_time": {
+      "Elapsed (wall clock) time (h:mm:ss or m:ss)": "0:00.77",
+      "User time (seconds)": "0.69",
+      "System time (seconds)": "0.03",
+      "Maximum resident set size (kbytes)": "13064",
+      "Exit status": "0"
+    },
+    "w2_time": {
+      "Elapsed (wall clock) time (h:mm:ss or m:ss)": "0:00.75",
+      "User time (seconds)": "0.68",
+      "System time (seconds)": "0.03",
+      "Maximum resident set size (kbytes)": "13064",
+      "Exit status": "0"
+    },
+    "reports": [
+      "/root/zcrypt-s390x/docs/evidence/crypto-matrix/20261210T-provider-w1",
+      "/root/zcrypt-s390x/docs/evidence/crypto-matrix/20261210T-provider-w2"
+    ],
+    "w1_report_max_concurrent": 1,
+    "w2_report_max_concurrent": 2
+  }
+}
