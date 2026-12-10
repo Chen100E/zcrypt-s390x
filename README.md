@@ -63,6 +63,23 @@ go build -o zcrypt main.go
 ./zcrypt -json
 ```
 
+### 4. Run the bounded cryptographic validation matrix
+
+`crypto-matrix` executes native classical KATs and isolated external PQC ACVP
+workloads from a versioned JSON plan. It requires structured non-skipped test
+evidence; a zero exit code alone cannot produce a pass.
+
+```bash
+go build -o crypto-matrix ./cmd/crypto-matrix
+./crypto-matrix run -plan docs/evidence/crypto-matrix/plan-w2-warm.json
+./crypto-matrix verify -dir docs/evidence/crypto-matrix/20261210T095845Z-w2-warm
+```
+
+See [the native s390x validation report](docs/crypto-validation-matrix.md) for
+pinned CIRCL provenance, exact FIPS 203/204 scopes, raw report checksums, and
+measured worker=1/worker=2 resources. CIRCL remains outside this module; the
+main module has no third-party dependencies.
+
 ---
 
 ## 🚀 AES-256-GCM Hardware Acceleration
