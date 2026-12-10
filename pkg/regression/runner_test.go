@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -15,7 +16,7 @@ import (
 func validPlan(t *testing.T) Plan {
 	t.Helper()
 	root := t.TempDir()
-	return Plan{SchemaVersion: PlanSchemaV1, RunID: "test-run", Workers: 1, Deadline: Duration{30 * time.Second}, ArtifactRoot: filepath.Join(root, "artifacts"), ArtifactBudgetBytes: 1 << 20, KeepRuns: 2, AllowedRoots: []string{root}, Jobs: []Job{{ID: "ok", Backend: "helper", Algorithm: "SHA-256", Operation: "kat", SourceRevision: "test", WorkDir: root, Exec: os.Args[0], Args: []string{"-test.run=TestHelperProcess", "--", "pass"}, Env: map[string]string{"GO_WANT_HELPER_PROCESS": "1"}, Timeout: Duration{5 * time.Second}, OutputLimitBytes: 4096, Evidence: Evidence{Format: "go-test-json", MinimumExecuted: 1}}}}
+	return Plan{SchemaVersion: PlanSchemaV1, RunID: "test-run", Workers: 1, Deadline: Duration{30 * time.Second}, ArtifactRoot: filepath.Join(root, "artifacts"), ArtifactBudgetBytes: 1 << 20, KeepRuns: 2, AllowedRoots: []string{root}, Jobs: []Job{{ID: "ok", Backend: "helper", BackendVersion: "test-v1", Algorithm: "SHA-256", Operation: "kat", SourceRevision: "test", SourceVerification: "declared", WorkDir: root, Exec: os.Args[0], Args: []string{"-test.run=TestHelperProcess", "--", "pass"}, Env: map[string]string{"GO_WANT_HELPER_PROCESS": "1"}, Timeout: Duration{5 * time.Second}, OutputLimitBytes: 4096, Evidence: Evidence{Format: "go-test-json", MinimumExecuted: 1}}}}
 }
 
 func TestValidatePlanRejectsInvalidInputs(t *testing.T) {
@@ -26,6 +27,8 @@ func TestValidatePlanRejectsInvalidInputs(t *testing.T) {
 		{"schema", func(p *Plan) { p.SchemaVersion = "v0" }},
 		{"workers-zero", func(p *Plan) { p.Workers = 0 }},
 		{"duplicate-id", func(p *Plan) { p.Jobs = append(p.Jobs, p.Jobs[0]) }},
+		{"missing-backend-version", func(p *Plan) { p.Jobs[0].BackendVersion = "" }},
+		{"invalid-source-verification", func(p *Plan) { p.Jobs[0].SourceVerification = "trust-me" }},
 		{"relative-workdir", func(p *Plan) { p.Jobs[0].WorkDir = "." }},
 		{"relative-exec", func(p *Plan) { p.Jobs[0].Exec = "go" }},
 		{"zero-timeout", func(p *Plan) { p.Jobs[0].Timeout = Duration{0} }},
@@ -161,6 +164,148 @@ func TestLoadPlanRejectsTrailingJSON(t *testing.T) {
 	}
 }
 
+func TestValidatePlanDefaultsSourceVerificationToDeclared(t *testing.T) {
+	p := validPlan(t)
+	p.Jobs[0].SourceVerification = ""
+	if err := ValidatePlan(&p); err != nil {
+		t.Fatalf("legacy v1 plan rejected: %v", err)
+	}
+	if p.Jobs[0].SourceVerification != "declared" {
+		t.Fatalf("source verification=%q want declared", p.Jobs[0].SourceVerification)
+	}
+}
+
+func TestRunJobDoesNotStartWhenContextAlreadyCancelled(t *testing.T) {
+	p := validPlan(t)
+	marker := filepath.Join(p.Jobs[0].WorkDir, "pre-cancel-started")
+	j := helperJob(p, "pre-cancel", "touch:"+marker)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	got := runJob(ctx, j)
+	if got.Status != Cancelled {
+		t.Fatalf("status=%s want cancelled", got.Status)
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatalf("cancelled job started: %v", err)
+	}
+}
+
+func TestPackageFailEventCannotPassWithZeroExit(t *testing.T) {
+	p := validPlan(t)
+	p.Jobs = []Job{helperJob(p, "package-fail", "package-fail-zero")}
+	r, err := Run(context.Background(), p)
+	if err == nil || r.Jobs[0].Status != Failed || r.Jobs[0].FailedTests == 0 {
+		t.Fatalf("package failure accepted: result=%#v err=%v", r, err)
+	}
+}
+
+func TestLoadPlanRejectsOversizeFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "large-plan.json")
+	if err := os.WriteFile(path, make([]byte, MaxPlanBytes+1), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadPlan(path); err == nil {
+		t.Fatal("oversize plan accepted")
+	}
+}
+
+func TestRetentionLimitIncludesCurrentRun(t *testing.T) {
+	p := validPlan(t)
+	p.KeepRuns = 10
+	var dirs []string
+	for i := 0; i < 3; i++ {
+		p.RunID = fmt.Sprintf("retention-%d", i)
+		r, err := Run(context.Background(), p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dir, err := WriteArtifacts(p, r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dirs = append(dirs, dir)
+		tm := time.Now().Add(time.Duration(i) * time.Hour)
+		if err := os.Chtimes(dir, tm, tm); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := ApplyRetention(p.ArtifactRoot, 1, dirs[0]); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(p.ArtifactRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || filepath.Clean(filepath.Join(p.ArtifactRoot, entries[0].Name())) != filepath.Clean(dirs[0]) {
+		t.Fatalf("retained entries=%v want only current %s", entries, dirs[0])
+	}
+}
+
+func TestGitHeadSourceVerification(t *testing.T) {
+	p := validPlan(t)
+	repo := p.Jobs[0].WorkDir
+	runGit := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("/usr/bin/git", append([]string{"-C", repo}, args...)...)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	runGit("init", "-q")
+	runGit("config", "user.name", "Regression Test")
+	runGit("config", "user.email", "regression@example.invalid")
+	if err := os.WriteFile(filepath.Join(repo, "source.txt"), []byte("fixed\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	runGit("add", "source.txt")
+	runGit("commit", "-q", "-m", "source")
+	head := runGit("rev-parse", "HEAD")
+	p.Jobs[0].SourceRevision = head
+	p.Jobs[0].SourceVerification = "git-head"
+	r, err := Run(context.Background(), p)
+	if err != nil || !r.Jobs[0].SourceVerified {
+		t.Fatalf("verified run: result=%#v err=%v", r, err)
+	}
+	p.Jobs[0] = helperJob(p, "mismatch", "pass")
+	p.Jobs[0].SourceRevision = strings.Repeat("0", len(head))
+	r, err = Run(context.Background(), p)
+	if err == nil || r.Jobs[0].Status != Failed || r.Jobs[0].SourceVerified {
+		t.Fatalf("mismatched source accepted: result=%#v err=%v", r, err)
+	}
+}
+
+func TestVerifyArtifactsRejectsSymlinkMarker(t *testing.T) {
+	p := validPlan(t)
+	r, err := Run(context.Background(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err := WriteArtifacts(p, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	marker := filepath.Join(dir, ".crypto-matrix-managed")
+	target := filepath.Join(filepath.Dir(dir), "marker-target")
+	data, err := os.ReadFile(marker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(target, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(marker); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, marker); err != nil {
+		t.Fatal(err)
+	}
+	if err := VerifyArtifacts(dir); err == nil {
+		t.Fatal("symlink marker accepted")
+	}
+}
+
 func TestArtifactVerifyDetectsTamperAndRetentionStaysInsideRoot(t *testing.T) {
 	p := validPlan(t)
 	p.KeepRuns = 1
@@ -219,6 +364,11 @@ func TestHelperProcess(t *testing.T) {
 		os.Exit(1)
 	case mode == "fail-zero":
 		printGoJSON("TestVector", "fail")
+		os.Exit(0)
+	case mode == "package-fail-zero":
+		printGoJSON("TestVector", "pass")
+		b, _ := json.Marshal(map[string]any{"Action": "fail", "Package": "example.test"})
+		os.Stdout.Write(append(b, '\n'))
 		os.Exit(0)
 	case strings.HasPrefix(mode, "touch:"):
 		_ = os.WriteFile(strings.TrimPrefix(mode, "touch:"), []byte("started"), 0600)

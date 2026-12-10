@@ -26,6 +26,7 @@ const (
 	PlanSchemaV1      = "crypto-regression-plan/v1"
 	ResultSchemaV1    = "crypto-regression-result/v1"
 	MaxWorkers        = 32
+	MaxPlanBytes      = 4 << 20
 	MaxJobOutputBytes = 16 << 20
 	MaxArtifactBudget = 1 << 30
 )
@@ -48,19 +49,20 @@ type Evidence struct {
 	MinimumExecuted int    `json:"minimum_executed"`
 }
 type Job struct {
-	ID               string            `json:"id"`
-	Backend          string            `json:"backend"`
-	BackendVersion   string            `json:"backend_version"`
-	Algorithm        string            `json:"algorithm"`
-	Operation        string            `json:"operation"`
-	SourceRevision   string            `json:"source_revision"`
-	WorkDir          string            `json:"work_dir"`
-	Exec             string            `json:"exec"`
-	Args             []string          `json:"args"`
-	Env              map[string]string `json:"env,omitempty"`
-	Timeout          Duration          `json:"timeout"`
-	OutputLimitBytes int64             `json:"output_limit_bytes"`
-	Evidence         Evidence          `json:"evidence"`
+	ID                 string            `json:"id"`
+	Backend            string            `json:"backend"`
+	BackendVersion     string            `json:"backend_version"`
+	Algorithm          string            `json:"algorithm"`
+	Operation          string            `json:"operation"`
+	SourceRevision     string            `json:"source_revision"`
+	SourceVerification string            `json:"source_verification"`
+	WorkDir            string            `json:"work_dir"`
+	Exec               string            `json:"exec"`
+	Args               []string          `json:"args"`
+	Env                map[string]string `json:"env,omitempty"`
+	Timeout            Duration          `json:"timeout"`
+	OutputLimitBytes   int64             `json:"output_limit_bytes"`
+	Evidence           Evidence          `json:"evidence"`
 }
 type Plan struct {
 	SchemaVersion       string   `json:"schema_version"`
@@ -84,27 +86,29 @@ const (
 )
 
 type JobResult struct {
-	ID              string `json:"id"`
-	Status          Status `json:"status"`
-	ExitCode        int    `json:"exit_code"`
-	Backend         string `json:"backend"`
-	BackendVersion  string `json:"backend_version"`
-	Algorithm       string `json:"algorithm"`
-	Operation       string `json:"operation"`
-	SourceRevision  string `json:"source_revision"`
-	WallMillis      int64  `json:"wall_ms"`
-	UserCPUMillis   int64  `json:"user_cpu_ms"`
-	SystemCPUMillis int64  `json:"system_cpu_ms"`
-	PeakRSSKiB      int64  `json:"peak_rss_kib"`
-	ResourceScope   string `json:"resource_scope"`
-	Executed        int    `json:"executed"`
-	Skipped         int    `json:"skipped"`
-	FailedTests     int    `json:"failed_tests"`
-	Output          string `json:"output"`
-	OutputBytes     int64  `json:"output_bytes"`
-	OutputTruncated bool   `json:"output_truncated"`
-	OutputSHA256    string `json:"output_sha256"`
-	Error           string `json:"error,omitempty"`
+	ID                 string `json:"id"`
+	Status             Status `json:"status"`
+	ExitCode           int    `json:"exit_code"`
+	Backend            string `json:"backend"`
+	BackendVersion     string `json:"backend_version"`
+	Algorithm          string `json:"algorithm"`
+	Operation          string `json:"operation"`
+	SourceRevision     string `json:"source_revision"`
+	SourceVerification string `json:"source_verification"`
+	SourceVerified     bool   `json:"source_verified"`
+	WallMillis         int64  `json:"wall_ms"`
+	UserCPUMillis      int64  `json:"user_cpu_ms"`
+	SystemCPUMillis    int64  `json:"system_cpu_ms"`
+	PeakRSSKiB         int64  `json:"peak_rss_kib"`
+	ResourceScope      string `json:"resource_scope"`
+	Executed           int    `json:"executed"`
+	Skipped            int    `json:"skipped"`
+	FailedTests        int    `json:"failed_tests"`
+	Output             string `json:"output"`
+	OutputBytes        int64  `json:"output_bytes"`
+	OutputTruncated    bool   `json:"output_truncated"`
+	OutputSHA256       string `json:"output_sha256"`
+	Error              string `json:"error,omitempty"`
 }
 type Result struct {
 	SchemaVersion string      `json:"schema_version"`
@@ -162,8 +166,17 @@ func ValidatePlan(p *Plan) error {
 			return fmt.Errorf("invalid or duplicate job id %q", j.ID)
 		}
 		seen[j.ID] = true
-		if j.Backend == "" || j.Algorithm == "" || j.Operation == "" || j.SourceRevision == "" {
+		if j.Backend == "" || j.BackendVersion == "" || j.Algorithm == "" || j.Operation == "" || j.SourceRevision == "" {
 			return fmt.Errorf("job %s missing metadata", j.ID)
+		}
+		if j.SourceVerification == "" {
+			j.SourceVerification = "declared"
+		}
+		if j.SourceVerification != "declared" && j.SourceVerification != "git-head" {
+			return fmt.Errorf("job %s invalid source verification mode", j.ID)
+		}
+		if j.SourceVerification == "git-head" && !isCommitHash(j.SourceRevision) {
+			return fmt.Errorf("job %s git-head source revision must be a full commit hash", j.ID)
 		}
 		if !filepath.IsAbs(j.WorkDir) || !filepath.IsAbs(j.Exec) {
 			return fmt.Errorf("job %s paths must be absolute", j.ID)
@@ -194,6 +207,17 @@ func safeName(s string) bool {
 	}
 	for _, r := range s {
 		if !(r == '-' || r == '_' || r == '.' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
+			return false
+		}
+	}
+	return true
+}
+func isCommitHash(s string) bool {
+	if len(s) != 40 && len(s) != 64 {
+		return false
+	}
+	for _, r := range s {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F') {
 			return false
 		}
 	}
@@ -284,7 +308,7 @@ sendJobs:
 	return r, nil
 }
 func cancelledBeforeStart(j Job, err error) JobResult {
-	return JobResult{ID: j.ID, Status: Cancelled, ExitCode: -1, Backend: j.Backend, BackendVersion: j.BackendVersion, Algorithm: j.Algorithm, Operation: j.Operation, SourceRevision: j.SourceRevision, ResourceScope: "not started", Error: err.Error()}
+	return JobResult{ID: j.ID, Status: Cancelled, ExitCode: -1, Backend: j.Backend, BackendVersion: j.BackendVersion, Algorithm: j.Algorithm, Operation: j.Operation, SourceRevision: j.SourceRevision, SourceVerification: j.SourceVerification, ResourceScope: "not started", Error: err.Error()}
 }
 
 type cappedWriter struct {
@@ -301,8 +325,11 @@ type cappedWriter struct {
 
 func newCappedWriter(cap int64) *cappedWriter { return &cappedWriter{cap: cap, h: sha256.New()} }
 func (w *cappedWriter) consumeLine(line []byte) {
-	var e struct{ Action, Test string }
-	if json.Unmarshal(line, &e) == nil && e.Test != "" {
+	var e struct{ Action, Test, Package string }
+	if json.Unmarshal(line, &e) != nil {
+		return
+	}
+	if e.Test != "" {
 		switch e.Action {
 		case "pass":
 			w.executed++
@@ -312,6 +339,10 @@ func (w *cappedWriter) consumeLine(line []byte) {
 		case "skip":
 			w.skipped++
 		}
+		return
+	}
+	if e.Action == "fail" && e.Package != "" {
+		w.failed++
 	}
 }
 func (w *cappedWriter) Write(p []byte) (int, error) {
@@ -347,10 +378,33 @@ func (w *cappedWriter) snapshot() (string, int64, bool, string, int, int, int) {
 	return w.buf.String(), w.total, w.total > int64(w.buf.Len()), hex.EncodeToString(w.h.Sum(nil)), w.executed, w.skipped, w.failed
 }
 func runJob(ctx context.Context, j Job) JobResult {
+	if err := ctx.Err(); err != nil {
+		return cancelledBeforeStart(j, err)
+	}
 	start := time.Now()
-	jr := JobResult{ID: j.ID, ExitCode: -1, Backend: j.Backend, BackendVersion: j.BackendVersion, Algorithm: j.Algorithm, Operation: j.Operation, SourceRevision: j.SourceRevision, ResourceScope: "wait4 process and waited-for descendants; peak RSS in KiB"}
+	jr := JobResult{ID: j.ID, ExitCode: -1, Backend: j.Backend, BackendVersion: j.BackendVersion, Algorithm: j.Algorithm, Operation: j.Operation, SourceRevision: j.SourceRevision, SourceVerification: j.SourceVerification, ResourceScope: "wait4 process and waited-for descendants; peak RSS in KiB"}
 	jctx, cancel := context.WithTimeout(ctx, j.Timeout.Duration)
 	defer cancel()
+	if j.SourceVerification == "git-head" {
+		cmd := exec.CommandContext(jctx, "/usr/bin/git", "-C", j.WorkDir, "rev-parse", "HEAD")
+		out, err := cmd.Output()
+		if err != nil {
+			jr.Status = Failed
+			jr.ResourceScope = "source verification only"
+			jr.Error = fmt.Sprintf("verify git HEAD: %v", err)
+			jr.WallMillis = time.Since(start).Milliseconds()
+			return jr
+		}
+		actual := strings.TrimSpace(string(out))
+		if !strings.EqualFold(actual, j.SourceRevision) {
+			jr.Status = Failed
+			jr.ResourceScope = "source verification only"
+			jr.Error = fmt.Sprintf("source revision mismatch: expected %s, got %s", j.SourceRevision, actual)
+			jr.WallMillis = time.Since(start).Milliseconds()
+			return jr
+		}
+		jr.SourceVerified = true
+	}
 	cmd := exec.Command(j.Exec, j.Args...)
 	cmd.Dir = j.WorkDir
 	cmd.Env = os.Environ()
@@ -479,6 +533,9 @@ func atomicWrite(path string, data []byte) error {
 	return os.Rename(name, path)
 }
 func VerifyArtifacts(dir string) error {
+	if err := ensureNoSymlinkPath(dir); err != nil {
+		return err
+	}
 	fi, err := os.Lstat(dir)
 	if err != nil {
 		return err
@@ -486,11 +543,21 @@ func VerifyArtifacts(dir string) error {
 	if !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 {
 		return fmt.Errorf("invalid artifact directory")
 	}
-	marker, err := os.ReadFile(filepath.Join(dir, ".crypto-matrix-managed"))
+	markerPath := filepath.Join(dir, ".crypto-matrix-managed")
+	markerInfo, err := os.Lstat(markerPath)
+	if err != nil || !markerInfo.Mode().IsRegular() {
+		return fmt.Errorf("invalid managed marker")
+	}
+	marker, err := os.ReadFile(markerPath)
 	if err != nil || strings.TrimSpace(string(marker)) != ResultSchemaV1 {
 		return fmt.Errorf("not a managed run")
 	}
-	m, err := os.ReadFile(filepath.Join(dir, "SHA256SUMS"))
+	manifestPath := filepath.Join(dir, "SHA256SUMS")
+	manifestInfo, err := os.Lstat(manifestPath)
+	if err != nil || !manifestInfo.Mode().IsRegular() || manifestInfo.Size() > 4096 {
+		return fmt.Errorf("invalid checksum manifest")
+	}
+	m, err := os.ReadFile(manifestPath)
 	if err != nil {
 		return err
 	}
@@ -499,7 +566,7 @@ func VerifyArtifacts(dir string) error {
 		return fmt.Errorf("invalid checksum manifest")
 	}
 	rf, err := os.Lstat(filepath.Join(dir, "report.json"))
-	if err != nil || rf.Mode()&os.ModeSymlink != 0 {
+	if err != nil || !rf.Mode().IsRegular() || rf.Size() > MaxArtifactBudget {
 		return fmt.Errorf("invalid report")
 	}
 	data, err := os.ReadFile(filepath.Join(dir, "report.json"))
@@ -544,11 +611,25 @@ func ApplyRetention(root string, keep int, current string) error {
 		managed = append(managed, ent{e.Name(), info.ModTime()})
 	}
 	sort.Slice(managed, func(i, j int) bool { return managed[i].mod.After(managed[j].mod) })
-	kept := 0
+	current = filepath.Clean(current)
+	retain := make(map[string]bool, keep)
 	for _, e := range managed {
-		d := filepath.Join(root, e.name)
-		if d == current || kept < keep {
-			kept++
+		d := filepath.Clean(filepath.Join(root, e.name))
+		if d == current {
+			retain[d] = true
+			break
+		}
+	}
+	for _, e := range managed {
+		if len(retain) >= keep {
+			break
+		}
+		d := filepath.Clean(filepath.Join(root, e.name))
+		retain[d] = true
+	}
+	for _, e := range managed {
+		d := filepath.Clean(filepath.Join(root, e.name))
+		if retain[d] {
 			continue
 		}
 		if err := os.RemoveAll(d); err != nil {
@@ -575,6 +656,16 @@ func ensureNoSymlinkPath(path string) error {
 
 func LoadPlan(path string) (Plan, error) {
 	var p Plan
+	info, err := os.Lstat(path)
+	if err != nil {
+		return p, err
+	}
+	if !info.Mode().IsRegular() {
+		return p, fmt.Errorf("plan must be a regular file")
+	}
+	if info.Size() > MaxPlanBytes {
+		return p, fmt.Errorf("plan size %d exceeds limit %d", info.Size(), MaxPlanBytes)
+	}
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return p, err
