@@ -109,6 +109,22 @@ func TestCancellationAndOutputCap(t *testing.T) {
 	}
 }
 
+func TestStructuredOutputPayloadIsRedacted(t *testing.T) {
+	p := validPlan(t)
+	p.Jobs = []Job{helperJob(p, "redact", "secret-output")}
+	r, err := Run(context.Background(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	j := r.Jobs[0]
+	if strings.Contains(j.Output, "seed-value-must-not-persist") || !strings.Contains(j.Output, "[REDACTED]") || !j.OutputRedacted {
+		t.Fatalf("sensitive structured output not redacted: %#v", j)
+	}
+	if len(j.OutputSHA256) != 64 {
+		t.Fatalf("missing full-stream hash: %q", j.OutputSHA256)
+	}
+}
+
 func TestZeroExitWithoutEvidenceIsFailed(t *testing.T) {
 	p := validPlan(t)
 	p.Jobs = []Job{helperJob(p, "no-evidence", "no-evidence")}
@@ -369,6 +385,11 @@ func TestHelperProcess(t *testing.T) {
 		printGoJSON("TestVector", "pass")
 		b, _ := json.Marshal(map[string]any{"Action": "fail", "Package": "example.test"})
 		os.Stdout.Write(append(b, '\n'))
+		os.Exit(0)
+	case mode == "secret-output":
+		b, _ := json.Marshal(map[string]any{"Action": "output", "Package": "example.test", "Test": "TestVector", "Output": "seed-value-must-not-persist"})
+		os.Stdout.Write(append(b, '\n'))
+		printGoJSON("TestVector", "pass")
 		os.Exit(0)
 	case strings.HasPrefix(mode, "touch:"):
 		_ = os.WriteFile(strings.TrimPrefix(mode, "touch:"), []byte("started"), 0600)

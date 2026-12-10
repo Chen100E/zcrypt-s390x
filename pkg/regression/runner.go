@@ -107,6 +107,7 @@ type JobResult struct {
 	Output             string `json:"output"`
 	OutputBytes        int64  `json:"output_bytes"`
 	OutputTruncated    bool   `json:"output_truncated"`
+	OutputRedacted     bool   `json:"output_redacted"`
 	OutputSHA256       string `json:"output_sha256"`
 	Error              string `json:"error,omitempty"`
 }
@@ -312,15 +313,17 @@ func cancelledBeforeStart(j Job, err error) JobResult {
 }
 
 type cappedWriter struct {
-	mu       sync.Mutex
-	buf      bytes.Buffer
-	line     bytes.Buffer
-	cap      int64
-	total    int64
-	h        hash.Hash
-	executed int
-	skipped  int
-	failed   int
+	mu        sync.Mutex
+	buf       bytes.Buffer
+	line      bytes.Buffer
+	cap       int64
+	total     int64
+	h         hash.Hash
+	executed  int
+	skipped   int
+	failed    int
+	truncated bool
+	redacted  bool
 }
 
 func newCappedWriter(cap int64) *cappedWriter { return &cappedWriter{cap: cap, h: sha256.New()} }
@@ -345,6 +348,42 @@ func (w *cappedWriter) consumeLine(line []byte) {
 		w.failed++
 	}
 }
+func (w *cappedWriter) storeLine(line []byte, newline bool) {
+	w.consumeLine(line)
+	stored := line
+	var event map[string]any
+	if json.Unmarshal(line, &event) == nil {
+		if _, ok := event["Output"]; ok {
+			event["Output"] = "[REDACTED]"
+			if encoded, err := json.Marshal(event); err == nil {
+				stored = encoded
+				w.redacted = true
+			}
+		}
+	}
+	needed := len(stored)
+	if newline {
+		needed++
+	}
+	remain := w.cap - int64(w.buf.Len())
+	if remain <= 0 {
+		if needed > 0 {
+			w.truncated = true
+		}
+		return
+	}
+	if int64(needed) > remain {
+		w.truncated = true
+	}
+	if int64(len(stored)) > remain {
+		stored = stored[:remain]
+	}
+	_, _ = w.buf.Write(stored)
+	remain = w.cap - int64(w.buf.Len())
+	if newline && remain > 0 {
+		_ = w.buf.WriteByte('\n')
+	}
+}
 func (w *cappedWriter) Write(p []byte) (int, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -352,30 +391,24 @@ func (w *cappedWriter) Write(p []byte) (int, error) {
 	_, _ = w.h.Write(p)
 	for _, b := range p {
 		if b == '\n' {
-			w.consumeLine(w.line.Bytes())
+			w.storeLine(w.line.Bytes(), true)
 			w.line.Reset()
 		} else if w.line.Len() < MaxJobOutputBytes {
 			w.line.WriteByte(b)
+		} else {
+			w.truncated = true
 		}
-	}
-	remain := w.cap - int64(w.buf.Len())
-	if remain > 0 {
-		q := p
-		if int64(len(q)) > remain {
-			q = q[:remain]
-		}
-		_, _ = w.buf.Write(q)
 	}
 	return len(p), nil
 }
-func (w *cappedWriter) snapshot() (string, int64, bool, string, int, int, int) {
+func (w *cappedWriter) snapshot() (string, int64, bool, bool, string, int, int, int) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.line.Len() > 0 {
-		w.consumeLine(w.line.Bytes())
+		w.storeLine(w.line.Bytes(), false)
 		w.line.Reset()
 	}
-	return w.buf.String(), w.total, w.total > int64(w.buf.Len()), hex.EncodeToString(w.h.Sum(nil)), w.executed, w.skipped, w.failed
+	return w.buf.String(), w.total, w.truncated, w.redacted, hex.EncodeToString(w.h.Sum(nil)), w.executed, w.skipped, w.failed
 }
 func runJob(ctx context.Context, j Job) JobResult {
 	if err := ctx.Err(); err != nil {
@@ -436,7 +469,7 @@ func runJob(ctx context.Context, j Job) JobResult {
 		jr.Error = jctx.Err().Error()
 	}
 	jr.WallMillis = time.Since(start).Milliseconds()
-	jr.Output, jr.OutputBytes, jr.OutputTruncated, jr.OutputSHA256, jr.Executed, jr.Skipped, jr.FailedTests = out.snapshot()
+	jr.Output, jr.OutputBytes, jr.OutputTruncated, jr.OutputRedacted, jr.OutputSHA256, jr.Executed, jr.Skipped, jr.FailedTests = out.snapshot()
 	if ps := cmd.ProcessState; ps != nil {
 		jr.ExitCode = ps.ExitCode()
 		jr.UserCPUMillis = ps.UserTime().Milliseconds()
@@ -656,7 +689,12 @@ func ensureNoSymlinkPath(path string) error {
 
 func LoadPlan(path string) (Plan, error) {
 	var p Plan
-	info, err := os.Lstat(path)
+	f, err := os.Open(path)
+	if err != nil {
+		return p, err
+	}
+	defer f.Close()
+	info, err := f.Stat()
 	if err != nil {
 		return p, err
 	}
@@ -666,9 +704,12 @@ func LoadPlan(path string) (Plan, error) {
 	if info.Size() > MaxPlanBytes {
 		return p, fmt.Errorf("plan size %d exceeds limit %d", info.Size(), MaxPlanBytes)
 	}
-	b, err := os.ReadFile(path)
+	b, err := io.ReadAll(io.LimitReader(f, MaxPlanBytes+1))
 	if err != nil {
 		return p, err
+	}
+	if len(b) > MaxPlanBytes {
+		return p, fmt.Errorf("plan exceeds limit %d", MaxPlanBytes)
 	}
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
