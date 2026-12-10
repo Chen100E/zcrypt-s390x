@@ -428,6 +428,36 @@ func TestGitHeadSourceVerificationRejectsDirtyTrackedTree(t *testing.T) {
 	}
 }
 
+func TestGitHeadSourceVerificationRejectsUntrackedTree(t *testing.T) {
+	p := validPlan(t)
+	repo := p.Jobs[0].WorkDir
+	run := func(args ...string) string {
+		out, err := exec.Command("/usr/bin/git", append([]string{"-C", repo}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git: %v: %s", err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	run("init", "-q")
+	run("config", "user.name", "Test")
+	run("config", "user.email", "test@example.invalid")
+	path := filepath.Join(repo, "tracked.txt")
+	if err := os.WriteFile(path, []byte("clean\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	run("add", "tracked.txt")
+	run("commit", "-q", "-m", "base")
+	p.Jobs[0].SourceRevision = run("rev-parse", "HEAD")
+	p.Jobs[0].SourceVerification = "git-head"
+	if err := os.WriteFile(filepath.Join(repo, "untracked.txt"), []byte("not part of commit\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r, err := Run(context.Background(), p)
+	if err == nil || r.Jobs[0].SourceVerified || !strings.Contains(r.Jobs[0].Error, "dirty") {
+		t.Fatalf("untracked source accepted: %#v err=%v", r, err)
+	}
+}
+
 func TestInputSHA256RejectsSymlinkedInput(t *testing.T) {
 	p := validPlan(t)
 	outside := filepath.Join(filepath.Dir(p.Jobs[0].WorkDir), "outside-vector.txt")

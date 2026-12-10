@@ -178,10 +178,10 @@ func ValidatePlan(p *Plan) error {
 		if j.SourceVerification == "" {
 			j.SourceVerification = "declared"
 		}
-		if j.SourceVerification != "declared" && j.SourceVerification != "git-head" && j.SourceVerification != "input-sha256" {
+		if j.SourceVerification != "declared" && j.SourceVerification != "git-head" && j.SourceVerification != "input-sha256" && j.SourceVerification != "git-head+input-sha256" {
 			return fmt.Errorf("job %s invalid source verification mode", j.ID)
 		}
-		if j.SourceVerification == "git-head" && !isCommitHash(j.SourceRevision) {
+		if strings.Contains(j.SourceVerification, "git-head") && !isCommitHash(j.SourceRevision) {
 			return fmt.Errorf("job %s git-head source revision must be a full commit hash", j.ID)
 		}
 		if !filepath.IsAbs(j.WorkDir) || !filepath.IsAbs(j.Exec) {
@@ -207,7 +207,7 @@ func ValidatePlan(p *Plan) error {
 		if j.Evidence.Format == "tap13" && j.Evidence.MinimumVectors < 1 {
 			return fmt.Errorf("job %s TAP evidence requires minimum_vectors", j.ID)
 		}
-		if j.SourceVerification == "input-sha256" {
+		if strings.Contains(j.SourceVerification, "input-sha256") {
 			if len(j.InputSHA256) == 0 {
 				return fmt.Errorf("job %s input-sha256 requires inputs", j.ID)
 			}
@@ -458,7 +458,7 @@ func runJob(ctx context.Context, j Job) JobResult {
 	jr := JobResult{ID: j.ID, ExitCode: -1, Backend: j.Backend, BackendVersion: j.BackendVersion, Algorithm: j.Algorithm, Operation: j.Operation, SourceRevision: j.SourceRevision, SourceVerification: j.SourceVerification, ResourceScope: "wait4 process and waited-for descendants; peak RSS in KiB"}
 	jctx, cancel := context.WithTimeout(ctx, j.Timeout.Duration)
 	defer cancel()
-	if j.SourceVerification == "git-head" {
+	if strings.Contains(j.SourceVerification, "git-head") {
 		cmd := exec.CommandContext(jctx, "/usr/bin/git", "-C", j.WorkDir, "rev-parse", "HEAD")
 		out, err := cmd.Output()
 		if err != nil {
@@ -476,7 +476,7 @@ func runJob(ctx context.Context, j Job) JobResult {
 			jr.WallMillis = time.Since(start).Milliseconds()
 			return jr
 		}
-		status := exec.CommandContext(jctx, "/usr/bin/git", "-C", j.WorkDir, "status", "--porcelain", "--untracked-files=no")
+		status := exec.CommandContext(jctx, "/usr/bin/git", "-C", j.WorkDir, "status", "--porcelain")
 		dirty, err := status.Output()
 		if err != nil || len(bytes.TrimSpace(dirty)) != 0 {
 			jr.Status = Failed
@@ -487,7 +487,7 @@ func runJob(ctx context.Context, j Job) JobResult {
 		}
 		jr.SourceVerified = true
 	}
-	if j.SourceVerification == "input-sha256" {
+	if strings.Contains(j.SourceVerification, "input-sha256") {
 		for rel, expected := range j.InputSHA256 {
 			path := filepath.Join(j.WorkDir, filepath.Clean(rel))
 			info, err := os.Lstat(path)
