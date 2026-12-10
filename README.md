@@ -70,15 +70,20 @@ workloads from a versioned JSON plan. It requires structured non-skipped test
 evidence; a zero exit code alone cannot produce a pass.
 
 ```bash
-go build -o crypto-matrix ./cmd/crypto-matrix
-./crypto-matrix run -plan docs/evidence/crypto-matrix/plan-w2-warm.json
-./crypto-matrix verify -dir docs/evidence/crypto-matrix/20261210T095845Z-w2-warm
+go build -trimpath -o crypto-matrix ./cmd/crypto-matrix
+./crypto-matrix run -plan docs/evidence/crypto-matrix/provenance-v1.6.5/plan-w2-warm.json
+./crypto-matrix verify -dir docs/evidence/crypto-matrix/20261210T104744Z-w2-warm-v165
 ```
 
+The recorded external workload is Cloudflare CIRCL v1.6.5 at commit
+`cfa7c70defd831ffb0792ab2af560bfef43d60ca`, run natively with an isolated,
+checksum-verified Go 1.25.14 s390x toolchain. Plans use `git-head` source
+verification, so a checkout mismatch fails before the workload starts.
+
 See [the native s390x validation report](docs/crypto-validation-matrix.md) for
-pinned CIRCL provenance, exact FIPS 203/204 scopes, raw report checksums, and
-measured worker=1/worker=2 resources. CIRCL remains outside this module; the
-main module has no third-party dependencies.
+exact FIPS 203/204 ACVP scopes, raw report checksums, vector and license hashes,
+and measured worker=1/worker=2 resources. CIRCL and its dependencies remain
+outside this module; the main module has no third-party dependencies.
 
 ---
 

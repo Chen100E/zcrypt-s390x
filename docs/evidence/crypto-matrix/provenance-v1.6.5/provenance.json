@@ -1,0 +1,48 @@
+{
+  "schema": "ci17-pqc-provenance/v1",
+  "recorded_at": "2026-12-10T10:47:44Z",
+  "circl": {
+    "repository": "https://github.com/cloudflare/circl",
+    "release": "v1.6.5",
+    "commit": "cfa7c70defd831ffb0792ab2af560bfef43d60ca",
+    "module_go_requirement": "1.25.0",
+    "checkout": "/root/ci17-crypto-workloads/circl-v1.6.5"
+  },
+  "toolchain": {
+    "version": "go1.25.14 linux/s390x",
+    "archive": "go1.25.14.linux-s390x.tar.gz",
+    "archive_sha256": "2ddd75feb93aea99bbb1fed08b0eddf2a54601571e4c198e9ba170e26a0d075d",
+    "source": "https://go.dev/dl/go1.25.14.linux-s390x.tar.gz",
+    "install": "/root/ci17-crypto-workloads/toolchains/go1.25.14",
+    "system_toolchain_replaced": false
+  },
+  "runner": {
+    "repository_commit": "8c1b5c8fd8b479bea467167e24d17f07dc6be338",
+    "source_verification": "git-head",
+    "structured_output_storage": "Output payloads redacted; SHA-256 covers the complete raw stream"
+  },
+  "advisory_queries": {
+    "osv_exact_version": {
+      "endpoint": "https://api.osv.dev/v1/query",
+      "package": "github.com/cloudflare/circl",
+      "ecosystem": "Go",
+      "version": "v1.6.5",
+      "vulnerability_ids": []
+    },
+    "github_reviewed": [
+      {"id": "GHSA-q9hv-hpm4-hj6x", "affected": "< 1.6.3", "first_patched": "1.6.3"},
+      {"id": "GHSA-522r-9946-fw43", "affected": "< 1.6.1", "first_patched": "1.6.1"},
+      {"id": "GHSA-2x5j-vhc8-9cwm", "affected": "< 1.6.1", "first_patched": "1.6.1"},
+      {"id": "GHSA-9763-4f94-gfch", "affected": "< 1.3.7", "first_patched": "1.3.7"},
+      {"id": "GHSA-2q89-485c-9j2x", "affected": "< 1.3.3", "first_patched": "1.3.3"}
+    ],
+    "interpretation": "No advisory returned by the exact-version OSV query or listed GitHub range affects v1.6.5 as queried on the recorded date. This is not a claim that the release is vulnerability-free."
+  },
+  "acvp_case_counts": {
+    "ML-KEM-keyGen": {"total": 75, "ML-KEM-512": 25, "ML-KEM-768": 25, "ML-KEM-1024": 25},
+    "ML-KEM-encapDecap": {"total": 105, "ML-KEM-512": 35, "ML-KEM-768": 35, "ML-KEM-1024": 35},
+    "ML-DSA-keyGen": {"total": 75, "ML-DSA-44": 25, "ML-DSA-65": 25, "ML-DSA-87": 25},
+    "ML-DSA-sigGen": {"total": 60, "ML-DSA-44": 20, "ML-DSA-65": 20, "ML-DSA-87": 20},
+    "ML-DSA-sigVer": {"total": 45, "ML-DSA-44": 15, "ML-DSA-65": 15, "ML-DSA-87": 15}
+  }
+}

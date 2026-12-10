@@ -11,8 +11,10 @@ commit. The queue moves forward only; missed days are never backfilled.
    capability probe; record unavailable interfaces explicitly.
 2. [x] Normalize provider inventory into a machine-readable capability schema
    without claiming algorithm support from names alone.
-4. [x] Add a crypto-agility policy test covering verified-PQC preference,
-   explicit classical fallback, and downgrade rejection.
+4. [x] Add and execute fail-closed crypto-agility policy tests. Explicit
+   classical selection can no longer bypass `RequirePQC` or
+   `RejectDowngrade`; unknown/legacy parameter names and KEM/signature kind
+   mismatches cannot become verified merely from caller-supplied `KATPassed`.
 6. [x] Measure native s390x resource use for the live capability probe with
    `/usr/bin/time -v`, retaining reproducible inputs, tool versions, and JSON
    output; provider/KAT measurements remain pending until a provider is
@@ -20,13 +22,14 @@ commit. The queue moves forward only; missed days are never backfilled.
 
 ## Ordered work queue
 
-3. [x] Add a fail-closed provider KAT harness and execute pinned external
-   FIPS 203/FIPS 204 ACVP comparisons through isolated Cloudflare CIRCL v1.6.3
-   on native s390x. The main module remains standard-library-only. ML-KEM
-   512/768/1024 keyGen+encapDecap and ML-DSA 44/65/87
-   keyGen+sigGen+sigVer passed exact expected-result comparison; this is
-   software evidence, not OpenSSL-provider, PKCS#11, CPACF-PQC, or FIPS-module
-   certification.
+3. [x] Add a fail-closed KAT harness and execute pinned external FIPS 203/
+   FIPS 204 ACVP comparisons through isolated Cloudflare CIRCL v1.6.5 on
+   native s390x using a checksum-verified, user-directory Go 1.25.14 toolchain.
+   The main module remains standard-library-only. ML-KEM 512/768/1024
+   keyGen+encapDecap and ML-DSA 44/65/87 keyGen+sigGen+sigVer passed exact
+   expected-result comparison. Source `HEAD`, corpora, license, toolchain, and
+   complete outputs are pinned; this is software evidence, not OpenSSL-provider,
+   PKCS#11, CPACF-PQC, or FIPS-module certification.
 5. [x] Investigate openCryptoki/PKCS#11 mechanism enumeration and EP11/CEX
    availability on this guest; document exact hardware evidence required.
    ci17 has only the p11-kit runtime: no openCryptoki module, slot daemon,
@@ -42,10 +45,11 @@ commit. The queue moves forward only; missed days are never backfilled.
 9. [ ] Add AF_ALG/provider compatibility and negative downgrade integration tests
    for the classical fallback boundary.
 10. [x] Produce a native s390x build/test/resource matrix covering pinned
-    CIRCL FIPS 203/204 ACVP workloads, classical exact-vector tests, AF_ALG,
-    controlled cache growth, worker=1/2 execution, and checksummed artifacts.
-    The current measurements are explicitly insufficient to justify 12 GB RAM
-    or 150 GB disk; provider/compiler matrix and retention growth remain work.
+    CIRCL v1.6.5 FIPS 203/204 ACVP workloads, classical exact-vector tests,
+    AF_ALG, controlled cache growth, worker=1/2 execution, verified git source
+    revisions, and checksummed artifacts. The current measurements are
+    explicitly insufficient to justify 12 GB RAM or 150 GB disk;
+    provider/compiler matrix and retention growth remain work.
 11. [ ] Prepare one real upstream contribution or maintainer-ready issue/patch
     for a verified provider, PKCS#11, or s390x crypto compatibility gap. If no
     contribution target passes its policy and technical gates, record the exact

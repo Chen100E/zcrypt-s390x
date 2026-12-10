@@ -1,0 +1,147 @@
+{
+  "schema_version": "crypto-regression-plan/v1",
+  "deadline": "12m",
+  "artifact_root": "/root/zcrypt-s390x/docs/evidence/crypto-matrix",
+  "artifact_budget_bytes": 4194304,
+  "keep_runs": 6,
+  "allowed_roots": [
+    "/root/zcrypt-s390x",
+    "/root/ci17-crypto-workloads"
+  ],
+  "jobs": [
+    {
+      "id": "circl-mlkem-acvp",
+      "backend": "Cloudflare CIRCL software",
+      "backend_version": "v1.6.5 / go1.25.14",
+      "algorithm": "ML-KEM-512/768/1024",
+      "operation": "FIPS 203 ACVP keyGen+encapDecap exact vectors",
+      "source_revision": "cfa7c70defd831ffb0792ab2af560bfef43d60ca",
+      "source_verification": "git-head",
+      "work_dir": "/root/ci17-crypto-workloads/circl-v1.6.5",
+      "exec": "/root/ci17-crypto-workloads/toolchains/go1.25.14/bin/go",
+      "args": [
+        "test",
+        "-p=1",
+        "-count=1",
+        "-json",
+        "./kem/mlkem",
+        "-run",
+        "^TestACVP$"
+      ],
+      "env": {
+        "GOMAXPROCS": "1",
+        "GOTOOLCHAIN": "local",
+        "GOMODCACHE": "/root/ci17-crypto-workloads/cache-v165-final/go-mod",
+        "GOCACHE": "/root/ci17-crypto-workloads/cache-v165-final/go-build",
+        "GOPATH": "/root/ci17-crypto-workloads/cache-v165-final/gopath"
+      },
+      "timeout": "6m",
+      "output_limit_bytes": 524288,
+      "evidence": {
+        "format": "go-test-json",
+        "minimum_executed": 3
+      }
+    },
+    {
+      "id": "circl-mldsa-acvp",
+      "backend": "Cloudflare CIRCL software",
+      "backend_version": "v1.6.5 / go1.25.14",
+      "algorithm": "ML-DSA-44/65/87",
+      "operation": "FIPS 204 ACVP keyGen+sigGen+sigVer exact vectors",
+      "source_revision": "cfa7c70defd831ffb0792ab2af560bfef43d60ca",
+      "source_verification": "git-head",
+      "work_dir": "/root/ci17-crypto-workloads/circl-v1.6.5",
+      "exec": "/root/ci17-crypto-workloads/toolchains/go1.25.14/bin/go",
+      "args": [
+        "test",
+        "-p=1",
+        "-count=1",
+        "-json",
+        "./sign/mldsa/...",
+        "-run",
+        "^TestACVP$"
+      ],
+      "env": {
+        "GOMAXPROCS": "1",
+        "GOTOOLCHAIN": "local",
+        "GOMODCACHE": "/root/ci17-crypto-workloads/cache-v165-final/go-mod",
+        "GOCACHE": "/root/ci17-crypto-workloads/cache-v165-final/go-build",
+        "GOPATH": "/root/ci17-crypto-workloads/cache-v165-final/gopath"
+      },
+      "timeout": "6m",
+      "output_limit_bytes": 524288,
+      "evidence": {
+        "format": "go-test-json",
+        "minimum_executed": 12
+      }
+    },
+    {
+      "id": "native-classic-kat",
+      "backend": "Go stdlib native s390x",
+      "backend_version": "go1.23.2",
+      "algorithm": "AES-256-GCM/SHA-256/SHA-512/SHA-3",
+      "operation": "exact known-answer vectors",
+      "source_revision": "8c1b5c8fd8b479bea467167e24d17f07dc6be338",
+      "source_verification": "git-head",
+      "work_dir": "/root/zcrypt-s390x",
+      "exec": "/opt/go/bin/go",
+      "args": [
+        "test",
+        "-p=1",
+        "-count=1",
+        "-json",
+        "./pkg/cipher",
+        "-run",
+        "^(TestAESGCMNISTVectors|TestVerifyNISTVectors|TestSHA3NISTVectors)$"
+      ],
+      "env": {
+        "GOMAXPROCS": "1",
+        "GOTOOLCHAIN": "local",
+        "GOMODCACHE": "/root/ci17-crypto-workloads/cache-v165-final/go-mod",
+        "GOCACHE": "/root/ci17-crypto-workloads/cache-v165-final/go-build",
+        "GOPATH": "/root/ci17-crypto-workloads/cache-v165-final/gopath"
+      },
+      "timeout": "3m",
+      "output_limit_bytes": 524288,
+      "evidence": {
+        "format": "go-test-json",
+        "minimum_executed": 3
+      }
+    },
+    {
+      "id": "kernel-afalg-kat",
+      "backend": "Linux AF_ALG s390x",
+      "backend_version": "kernel-5.15.0-56-generic",
+      "algorithm": "SHA-256",
+      "operation": "exact SHA-256(abc) plus reset",
+      "source_revision": "8c1b5c8fd8b479bea467167e24d17f07dc6be338",
+      "source_verification": "git-head",
+      "work_dir": "/root/zcrypt-s390x",
+      "exec": "/opt/go/bin/go",
+      "args": [
+        "test",
+        "-p=1",
+        "-count=1",
+        "-json",
+        "./pkg/cipher",
+        "-run",
+        "^TestAFALGResetWorks$"
+      ],
+      "env": {
+        "GOMAXPROCS": "1",
+        "GOTOOLCHAIN": "local",
+        "GOMODCACHE": "/root/ci17-crypto-workloads/cache-v165-final/go-mod",
+        "GOCACHE": "/root/ci17-crypto-workloads/cache-v165-final/go-build",
+        "GOPATH": "/root/ci17-crypto-workloads/cache-v165-final/gopath"
+      },
+      "timeout": "3m",
+      "output_limit_bytes": 524288,
+      "evidence": {
+        "format": "go-test-json",
+        "minimum_executed": 1
+      }
+    }
+  ],
+  "workers": 1,
+  "run_id": "20261210T104744Z-w1-cold-v165"
+}
