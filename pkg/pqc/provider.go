@@ -50,6 +50,7 @@ type Inventory struct {
 	Interfaces    []Interface       `json:"interfaces"`
 	PKCS11        *PKCS11Capability `json:"pkcs11,omitempty"`
 	EP11          *EP11Capability   `json:"ep11,omitempty"`
+	Usability     []UsabilityResult `json:"usability,omitempty"`
 }
 
 func Normalize(provider, version string, active bool, kind string, lines string) []Algorithm {

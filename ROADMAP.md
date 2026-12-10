@@ -66,7 +66,8 @@ commit. The queue moves forward only; missed days are never backfilled.
 
 - [x] Build the official OpenSSL 3.5.10 LTS patch release from the published tarball (`809c7302...ca03`) with a signature-checked private GNU Make 4.4.1 bootstrap; all prefix, modules, and configuration remain under `/root/ci17-crypto-workloads/native-openssl`.
 - [x] Replace provider discovery's fail-open parsing with timeout/error propagation and independent canonical-name, alias, provider-ID, and algorithm records. The OpenSSL 3.5.10 default provider is accepted as a valid PQC provider; `version`/`status` metadata is not mistaken for a provider or algorithm.
-- [x] Execute official OpenSSL `evp_test` ML-KEM and ML-DSA ACVP-derived files through strict TAP evidence. The schema separates terminal TAP test count from official vector count and rejects bailout, missing/zero plan, invalid, all-skip, truncated, and exit-zero failure output.
+- [x] Execute official OpenSSL `evp_test` ML-KEM and ML-DSA ACVP-derived files through strict TAP evidence.
+- [x] Measure `usable`, not only `advertised`: a bounded ML-KEM encapsulation/decapsulation and ML-DSA sign/verify round trip promotes a parameter set to `usable` only on success, with system OpenSSL 3.0.2 as the unchanged negative control. The schema separates terminal TAP test count from official vector count and rejects bailout, missing/zero plan, invalid, all-skip, truncated, and exit-zero failure output.
 - [x] Bind provider matrix inputs to SHA-256 checksums and reject dirty git trees and symlinked input files. Preserve raw streams only as hashes; stored evidence is redacted.
 - [ ] Resource evidence is still insufficient by itself for 12 GB RAM or 150 GB disk. The current one/two-worker native provider runs are bounded measurements on 2 vCPU/4 GB; capacity claims remain a measured plan, not a conclusion.
 

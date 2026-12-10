@@ -3,4 +3,5 @@
 37a45de92222bd900d0c1a660123d81e21e70191249b5ad849818db0280bd91d  ./openssl-negative-tests.json
 40cd45dd131a6e4bde2a4e474bbea958d87fe69c2052d7fe02d42dc3c799099f  ./native-openssl-3.5.10.json
 533b7fc145a1854e688bcb403ac5564299f5cb709f932f77a51b4e6956e1738b  ./system-openssl-3.0.2.json
+c379accfab5888dd9aea31d4cc157ee175e9d48c6cfd3fc2f271a78a6c72d341  ./usability-openssl-3.5.10.json
 fcb1e3b2f7ca5e8fbce29abf42840949b8b5471f8b778b4718638b9633ea999d  ./plans-provider/plan-w2.json
