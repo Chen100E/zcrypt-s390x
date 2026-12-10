@@ -26,8 +26,13 @@ commit. The queue moves forward only; missed days are never backfilled.
    selection tests without fabricating KAT passes. ci17 has no active approved
    PQC provider: the KAT harness is runnable and the PQC branch is explicitly
    unavailable; this provider absence is a recorded blocker, not a KAT pass.
-5. [ ] Investigate openCryptoki/PKCS#11 mechanism enumeration and EP11/CEX
+5. [x] Investigate openCryptoki/PKCS#11 mechanism enumeration and EP11/CEX
    availability on this guest; document exact hardware evidence required.
+   ci17 has only the p11-kit runtime: no openCryptoki module, slot daemon,
+   token, or enumeration tool is present, so mechanisms are `not_enumerated`
+   rather than an empty supported set. `/dev/z90crypt` and the AP bus are
+   visible, but no AP cards are assigned and `lszcrypt` reports no crypto card;
+   CEX generation/firmware are unable to determine and EP11 is unavailable.
 7. [ ] Evaluate a real upstream provider or PKCS#11 compatibility contribution
    only after reading its contribution policy, DCO, test matrix, architecture
    rules, and packaging workflow.

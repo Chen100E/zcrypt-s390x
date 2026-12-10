@@ -12,11 +12,12 @@ Algorithm state is deliberately conservative:
 - `usable`: reserved for a successful provider operation.
 - `kat_pass` / `kat_fail`: reserved for an executed known-answer test.
 
-The current command stops at `advertised`; it does not promote names to usable
-or KAT states. CEX/AP device presence is also recorded as `advertised` only,
-and missing openCryptoki/PKCS#11 tools are recorded as `unavailable`. The next
-roadmap item adds provider-backed KATs only after a provider is actually
-available on the guest.
+The command never promotes names to usable or KAT states. CEX/AP device
+presence is also recorded as `advertised` only. The structured `pkcs11` and
+`ep11` fields add slot/mechanism/card evidence without treating device
+visibility as availability. PKCS#11 mechanism enumeration has its own three
+states: `not_enumerated`, `enumerated_empty`, and `enumerated_list`; an empty
+list cannot silently mean both "query unavailable" and "query returned none".
 
 Fields:
 
@@ -25,6 +26,10 @@ Fields:
   observations.
 - `interfaces[]`: CEX/AP and openCryptoki/PKCS#11 visibility with the same
   evidence-state vocabulary.
+- `pkcs11`: module/token paths, nullable slot count, three-state enumeration,
+  exact listed mechanisms, tool, and unavailable reason.
+- `ep11`: z90crypt device numbers, CEX card type/online/request fields, and a
+  fail-closed EP11 availability decision.
 
 Run it on the target with:
 

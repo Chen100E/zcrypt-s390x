@@ -1,0 +1,172 @@
+{
+  "schema_version": "pkcs11-ep11-capability/v1",
+  "captured_at": "2026-12-10T04:09:22Z",
+  "host": "linuxone",
+  "arch": "s390x",
+  "tool_versions": {
+    "go": "go1.23.2",
+    "openssl": "OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)"
+  },
+  "observations": [
+    {
+      "name": "dpkg",
+      "command": "dpkg -l | grep -Ei 'opencryptoki|pkcs11|p11'",
+      "output": "ii  libp11-kit0:s390x                      0.24.0-6ubuntu0.1                       s390x        library for loading and coordinating access to PKCS#11 modules - runtime\n",
+      "exit_code": 0
+    },
+    {
+      "name": "ldconfig",
+      "command": "ldconfig -p | grep -Ei 'opencryptoki|pkcs11|opncrypt|ep11'",
+      "output": "",
+      "exit_code": 1
+    },
+    {
+      "name": "module_find",
+      "command": "find /usr /lib /opt /etc \\( -name 'libopencryptoki*' -o -name '*ep11*' \\) 2\u003e/dev/null",
+      "output": "",
+      "exit_code": 0
+    },
+    {
+      "name": "etc_opencryptoki",
+      "command": "ls -la /etc/opencryptoki 2\u003e\u00261",
+      "output": "ls: cannot access '/etc/opencryptoki': No such file or directory\n",
+      "exit_code": 2
+    },
+    {
+      "name": "pkcsslotd",
+      "command": "systemctl status pkcsslotd --no-pager 2\u003e\u00261",
+      "output": "Unit pkcsslotd.service could not be found.\n",
+      "exit_code": 4
+    },
+    {
+      "name": "var_opencryptoki",
+      "command": "ls -la /var/lib/opencryptoki 2\u003e\u00261",
+      "output": "ls: cannot access '/var/lib/opencryptoki': No such file or directory\n",
+      "exit_code": 2
+    },
+    {
+      "name": "pkcs11_tool_mechanisms_attempt",
+      "command": "pkcs11-tool -M 2\u003e\u00261",
+      "output": "sh: 1: pkcs11-tool: not found\n",
+      "exit_code": 127
+    },
+    {
+      "name": "p11tool_mechanisms_attempt",
+      "command": "p11tool --list-mechanisms 2\u003e\u00261",
+      "output": "sh: 1: p11tool: not found\n",
+      "exit_code": 127
+    },
+    {
+      "name": "pkcsconf_mechanisms_attempt",
+      "command": "pkcsconf -m 2\u003e\u00261",
+      "output": "sh: 1: pkcsconf: not found\n",
+      "exit_code": 127
+    },
+    {
+      "name": "pkcs11_tool_slots_attempt",
+      "command": "pkcs11-tool -L 2\u003e\u00261",
+      "output": "sh: 1: pkcs11-tool: not found\n",
+      "exit_code": 127
+    },
+    {
+      "name": "z90crypt_ls",
+      "command": "ls -l /dev/z90crypt 2\u003e\u00261",
+      "output": "crw-rw-rw- 1 root root 10, 120 Nov 27 20:51 /dev/z90crypt\n",
+      "exit_code": 0
+    },
+    {
+      "name": "z90crypt_numbers",
+      "command": "stat -c 'major=%t minor=%T type=%F' /dev/z90crypt 2\u003e\u00261",
+      "output": "major=a minor=78 type=character special file\n",
+      "exit_code": 0
+    },
+    {
+      "name": "ap_bus",
+      "command": "ls -la /sys/bus/ap 2\u003e\u00261",
+      "output": "total 0\ndrwxr-xr-x  4 root root    0 Dec  9 04:17 .\ndrwxr-xr-x 29 root root    0 Dec  4 05:51 ..\n-r--r--r--  1 root root 4096 Dec  9 04:55 ap_adapter_mask\n-r--r--r--  1 root root 4096 Dec  9 04:55 ap_control_domain_mask\n-rw-r--r--  1 root root 4096 Dec  9 04:55 ap_domain\n-r--r--r--  1 root root 4096 Dec  9 04:55 ap_interrupts\n-rw-r--r--  1 root root 4096 Dec  9 04:55 apmask\n-r--r--r--  1 root root 4096 Dec  9 04:55 ap_max_adapter_id\n-r--r--r--  1 root root 4096 Dec  9 04:55 ap_max_domain_id\n-r--r--r--  1 root root 4096 Dec  9 04:55 ap_usage_domain_mask\n-rw-r--r--  1 root root 4096 Dec  9 04:55 aqmask\n-r--r--r--  1 root root 4096 Dec  9 04:55 bindings\n-rw-r--r--  1 root root 4096 Dec  9 04:55 config_time\ndrwxr-xr-x  2 root root    0 Dec  9 04:55 devices\ndrwxr-xr-x  2 root root    0 Dec  9 04:55 drivers\n-rw-r--r--  1 root root 4096 Dec  9 04:55 drivers_autoprobe\n--w-------  1 root root 4096 Dec  9 04:55 drivers_probe\n-rw-r--r--  1 root root 4096 Dec  9 04:55 poll_thread\n-rw-r--r--  1 root root 4096 Dec  9 04:55 poll_timeout\n-r--r--r--  1 root root 4096 Dec  9 04:55 scans\n--w-------  1 root root 4096 Dec  9 04:55 uevent\n",
+      "exit_code": 0
+    },
+    {
+      "name": "ap_devices",
+      "command": "ls -la /sys/bus/ap/devices 2\u003e\u00261",
+      "output": "total 0\ndrwxr-xr-x 2 root root 0 Dec  9 04:55 .\ndrwxr-xr-x 4 root root 0 Dec  9 04:17 ..\n",
+      "exit_code": 0
+    },
+    {
+      "name": "ap_functions",
+      "command": "cat /sys/bus/ap/ap_functions 2\u003e\u00261",
+      "output": "cat: /sys/bus/ap/ap_functions: No such file or directory\n",
+      "exit_code": 1
+    },
+    {
+      "name": "ap_cards",
+      "command": "for d in /sys/bus/ap/devices/card*; do [ -d \"$d\" ] || continue; printf 'card=%s\\n' \"${d##*/}\"; for a in type online request_count; do printf '%s=' \"$a\"; cat \"$d/$a\" 2\u003e\u00261; done; done",
+      "output": "",
+      "exit_code": 0
+    },
+    {
+      "name": "kernel_modules",
+      "command": "lsmod | grep -Ei 'ap|zcrypt|cex'",
+      "output": "zcrypt                126976  1 pkey\n",
+      "exit_code": 0
+    },
+    {
+      "name": "proc_crypto",
+      "command": "cat /proc/crypto",
+      "output": "name         : ctr(aes)\ndriver       : ctr(aes-generic)\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 1\nmin keysize  : 16\nmax keysize  : 32\nivsize       : 16\nchunksize    : 16\nwalksize     : 16\n\nname         : hmac(sha512)\ndriver       : hmac(sha512-s390)\nmodule       : kernel\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 128\ndigestsize   : 64\n\nname         : hmac(sha256)\ndriver       : hmac(sha256-s390)\nmodule       : kernel\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 64\ndigestsize   : 32\n\nname         : xts(aes)\ndriver       : xts(ecb(aes-generic))\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 16\nmin keysize  : 32\nmax keysize  : 64\nivsize       : 16\nchunksize    : 16\nwalksize     : 16\n\nname         : ecb(aes)\ndriver       : ecb(aes-generic)\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 16\nmin keysize  : 16\nmax keysize  : 32\nivsize       : 0\nchunksize    : 16\nwalksize     : 16\n\nname         : blake2b-512\ndriver       : blake2b-512-generic\nmodule       : blake2b_generic\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 128\ndigestsize   : 64\n\nname         : blake2b-384\ndriver       : blake2b-384-generic\nmodule       : blake2b_generic\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 128\ndigestsize   : 48\n\nname         : blake2b-256\ndriver       : blake2b-256-generic\nmodule       : blake2b_generic\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 128\ndigestsize   : 32\n\nname         : blake2b-160\ndriver       : blake2b-160-generic\nmodule       : blake2b_generic\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 128\ndigestsize   : 20\n\nname         : crc32c\ndriver       : crc32c-vx\nmodule       : crc32_vx_s390\npriority     : 200\nrefcnt       : 4\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 1\ndigestsize   : 4\n\nname         : crc32be\ndriver       : crc32be-vx\nmodule       : crc32_vx_s390\npriority     : 200\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 1\ndigestsize   : 4\n\nname         : crc32\ndriver       : crc32-vx\nmodule       : crc32_vx_s390\npriority     : 200\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 1\ndigestsize   : 4\n\nname         : ghash\ndriver       : ghash-s390\nmodule       : ghash_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 16\ndigestsize   : 16\n\nname         : chacha20\ndriver       : chacha20-s390\nmodule       : chacha_s390\npriority     : 900\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 1\nmin keysize  : 32\nmax keysize  : 32\nivsize       : 16\nchunksize    : 64\nwalksize     : 64\n\nname         : gcm(aes)\ndriver       : gcm-aes-s390\nmodule       : aes_s390\npriority     : 900\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : aead\nasync        : no\nblocksize    : 1\nivsize       : 12\nmaxauthsize  : 16\ngeniv        : \u003cnone\u003e\n\nname         : ctr(aes)\ndriver       : ctr-aes-s390\nmodule       : aes_s390\npriority     : 402\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 1\nmin keysize  : 16\nmax keysize  : 32\nivsize       : 16\nchunksize    : 16\nwalksize     : 16\n\nname         : xts(aes)\ndriver       : xts-aes-s390\nmodule       : aes_s390\npriority     : 402\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 16\nmin keysize  : 32\nmax keysize  : 64\nivsize       : 16\nchunksize    : 16\nwalksize     : 16\n\nname         : cbc(aes)\ndriver       : cbc-aes-s390\nmodule       : aes_s390\npriority     : 402\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 16\nmin keysize  : 16\nmax keysize  : 32\nivsize       : 16\nchunksize    : 16\nwalksize     : 16\n\nname         : ecb(aes)\ndriver       : ecb-aes-s390\nmodule       : aes_s390\npriority     : 401\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 16\nmin keysize  : 16\nmax keysize  : 32\nivsize       : 0\nchunksize    : 16\nwalksize     : 16\n\nname         : aes\ndriver       : aes-s390\nmodule       : aes_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : cipher\nblocksize    : 16\nmin keysize  : 16\nmax keysize  : 32\n\nname         : ctr(des3_ede)\ndriver       : ctr-des3_ede-s390\nmodule       : des_s390\npriority     : 400\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 1\nmin keysize  : 24\nmax keysize  : 24\nivsize       : 8\nchunksize    : 8\nwalksize     : 8\n\nname         : ctr(des)\ndriver       : ctr-des-s390\nmodule       : des_s390\npriority     : 400\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 1\nmin keysize  : 8\nmax keysize  : 8\nivsize       : 8\nchunksize    : 8\nwalksize     : 8\n\nname         : cbc(des3_ede)\ndriver       : cbc-des3_ede-s390\nmodule       : des_s390\npriority     : 400\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 8\nmin keysize  : 24\nmax keysize  : 24\nivsize       : 8\nchunksize    : 8\nwalksize     : 8\n\nname         : ecb(des3_ede)\ndriver       : ecb-des3_ede-s390\nmodule       : des_s390\npriority     : 400\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 8\nmin keysize  : 24\nmax keysize  : 24\nivsize       : 0\nchunksize    : 8\nwalksize     : 8\n\nname         : des3_ede\ndriver       : des3_ede-s390\nmodule       : des_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : cipher\nblocksize    : 8\nmin keysize  : 24\nmax keysize  : 24\n\nname         : cbc(des)\ndriver       : cbc-des-s390\nmodule       : des_s390\npriority     : 400\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 8\nmin keysize  : 8\nmax keysize  : 8\nivsize       : 8\nchunksize    : 8\nwalksize     : 8\n\nname         : ecb(des)\ndriver       : ecb-des-s390\nmodule       : des_s390\npriority     : 400\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 8\nmin keysize  : 8\nmax keysize  : 8\nivsize       : 0\nchunksize    : 8\nwalksize     : 8\n\nname         : des\ndriver       : des-s390\nmodule       : des_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : cipher\nblocksize    : 8\nmin keysize  : 8\nmax keysize  : 8\n\nname         : sha3-384\ndriver       : sha3-384-s390\nmodule       : sha3_512_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 104\ndigestsize   : 48\n\nname         : sha3-512\ndriver       : sha3-512-s390\nmodule       : sha3_512_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 72\ndigestsize   : 64\n\nname         : sha3-224\ndriver       : sha3-224-s390\nmodule       : sha3_256_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 144\ndigestsize   : 28\n\nname         : sha3-256\ndriver       : sha3-256-s390\nmodule       : sha3_256_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 136\ndigestsize   : 32\n\nname         : sha384\ndriver       : sha384-s390\nmodule       : sha512_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 128\ndigestsize   : 48\n\nname         : sha512\ndriver       : sha512-s390\nmodule       : sha512_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 128\ndigestsize   : 64\n\nname         : sha224\ndriver       : sha224-s390\nmodule       : sha256_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 64\ndigestsize   : 28\n\nname         : sha256\ndriver       : sha256-s390\nmodule       : sha256_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 64\ndigestsize   : 32\n\nname         : sha1\ndriver       : sha1-s390\nmodule       : sha1_s390\npriority     : 300\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 64\ndigestsize   : 20\n\nname         : pkcs1pad(rsa,sha512)\ndriver       : pkcs1pad(rsa-generic,sha512)\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : akcipher\n\nname         : jitterentropy_rng\ndriver       : jitterentropy_rng\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : ghash\ndriver       : ghash-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 16\ndigestsize   : 16\n\nname         : stdrng\ndriver       : drbg_nopr_hmac_sha512\nmodule       : kernel\npriority     : 221\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_nopr_hmac_sha256\nmodule       : kernel\npriority     : 220\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_nopr_hmac_sha384\nmodule       : kernel\npriority     : 219\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_nopr_hmac_sha1\nmodule       : kernel\npriority     : 218\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_nopr_sha256\nmodule       : kernel\npriority     : 217\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_nopr_sha512\nmodule       : kernel\npriority     : 216\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_nopr_sha384\nmodule       : kernel\npriority     : 215\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_nopr_sha1\nmodule       : kernel\npriority     : 214\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_nopr_ctr_aes256\nmodule       : kernel\npriority     : 213\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_nopr_ctr_aes192\nmodule       : kernel\npriority     : 212\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_nopr_ctr_aes128\nmodule       : kernel\npriority     : 211\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_hmac_sha512\nmodule       : kernel\npriority     : 210\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_hmac_sha256\nmodule       : kernel\npriority     : 209\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_hmac_sha384\nmodule       : kernel\npriority     : 208\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_hmac_sha1\nmodule       : kernel\npriority     : 207\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_sha256\nmodule       : kernel\npriority     : 206\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_sha512\nmodule       : kernel\npriority     : 205\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_sha384\nmodule       : kernel\npriority     : 204\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_sha1\nmodule       : kernel\npriority     : 203\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_ctr_aes256\nmodule       : kernel\npriority     : 202\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_ctr_aes192\nmodule       : kernel\npriority     : 201\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : stdrng\ndriver       : drbg_pr_ctr_aes128\nmodule       : kernel\npriority     : 200\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : rng\nseedsize     : 0\n\nname         : lzo-rle\ndriver       : lzo-rle-scomp\nmodule       : kernel\npriority     : 0\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : scomp\n\nname         : lzo-rle\ndriver       : lzo-rle-generic\nmodule       : kernel\npriority     : 0\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : compression\n\nname         : lzo\ndriver       : lzo-scomp\nmodule       : kernel\npriority     : 0\nrefcnt       : 5\nselftest     : passed\ninternal     : no\ntype         : scomp\n\nname         : lzo\ndriver       : lzo-generic\nmodule       : kernel\npriority     : 0\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : compression\n\nname         : crct10dif\ndriver       : crct10dif-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 2\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 1\ndigestsize   : 2\n\nname         : crc32c\ndriver       : crc32c-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 1\ndigestsize   : 4\n\nname         : aes\ndriver       : aes-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : cipher\nblocksize    : 16\nmin keysize  : 16\nmax keysize  : 32\n\nname         : sha384\ndriver       : sha384-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 128\ndigestsize   : 48\n\nname         : sha512\ndriver       : sha512-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 128\ndigestsize   : 64\n\nname         : sha224\ndriver       : sha224-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 64\ndigestsize   : 28\n\nname         : sha256\ndriver       : sha256-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 66\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 64\ndigestsize   : 32\n\nname         : sha1\ndriver       : sha1-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 68\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 64\ndigestsize   : 20\n\nname         : md5\ndriver       : md5-generic\nmodule       : kernel\npriority     : 0\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 64\ndigestsize   : 16\n\nname         : ecb(cipher_null)\ndriver       : ecb-cipher_null\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : skcipher\nasync        : no\nblocksize    : 1\nmin keysize  : 0\nmax keysize  : 0\nivsize       : 0\nchunksize    : 1\nwalksize     : 1\n\nname         : digest_null\ndriver       : digest_null-generic\nmodule       : kernel\npriority     : 0\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : shash\nblocksize    : 1\ndigestsize   : 0\n\nname         : compress_null\ndriver       : compress_null-generic\nmodule       : kernel\npriority     : 0\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : compression\n\nname         : cipher_null\ndriver       : cipher_null-generic\nmodule       : kernel\npriority     : 0\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : cipher\nblocksize    : 1\nmin keysize  : 0\nmax keysize  : 0\n\nname         : rsa\ndriver       : rsa-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : akcipher\n\nname         : dh\ndriver       : dh-generic\nmodule       : kernel\npriority     : 100\nrefcnt       : 1\nselftest     : passed\ninternal     : no\ntype         : kpp\n\n",
+      "exit_code": 0
+    },
+    {
+      "name": "cex_tools",
+      "command": "for x in lszcrypt chzcrypt zkey icainfo ap_scan lscex; do printf '%s=' \"$x\"; command -v \"$x\" || printf 'not found\\n'; done",
+      "output": "lszcrypt=/usr/sbin/lszcrypt\nchzcrypt=/usr/sbin/chzcrypt\nzkey=not found\nicainfo=not found\nap_scan=not found\nlscex=not found\n",
+      "exit_code": 0
+    },
+    {
+      "name": "lszcrypt",
+      "command": "lszcrypt 2\u003e\u00261",
+      "output": "lszcrypt: No crypto card devices found.\n",
+      "exit_code": 1
+    },
+    {
+      "name": "lszcrypt_bus",
+      "command": "lszcrypt -b 2\u003e\u00261",
+      "output": "ap_domain=0xffffffffffffffff\nap_max_domain_id=0x54\nap_interrupts are disabled\nconfig_time=30 (seconds)\npoll_thread is disabled\npoll_timeout=1500000 (nanoseconds)\n",
+      "exit_code": 0
+    },
+    {
+      "name": "pkcs11-tool_path",
+      "command": "command -v pkcs11-tool",
+      "output": "",
+      "exit_code": 1
+    },
+    {
+      "name": "p11tool_path",
+      "command": "command -v p11tool",
+      "output": "",
+      "exit_code": 1
+    },
+    {
+      "name": "pkcsconf_path",
+      "command": "command -v pkcsconf",
+      "output": "",
+      "exit_code": 1
+    }
+  ],
+  "pkcs11": {
+    "module_paths": [],
+    "token_paths": [],
+    "slot_count": null,
+    "enumeration_state": "not_enumerated",
+    "mechanisms": [],
+    "unavailable_reason": "no pkcs11-tool, p11tool, or pkcsconf executable; mechanisms unavailable"
+  },
+  "ep11": {
+    "device_path": "/dev/z90crypt",
+    "device_major": 10,
+    "device_minor": 120,
+    "cards": [],
+    "ep11_available": false,
+    "reason": "no online EP11 CEX card and enumerated PQC mechanism evidence"
+  }
+}

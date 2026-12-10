@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -29,6 +30,7 @@ func main() {
 	}
 	kem := run("openssl", "list", "-kem-algorithms")
 	sigs := run("openssl", "list", "-signature-algorithms")
+	hardware := pqc.CollectPKCS11EP11(context.Background())
 	inv := pqc.Inventory{
 		SchemaVersion: "pqc-capability/v1",
 		Host:          run("hostname"),
@@ -40,6 +42,8 @@ func main() {
 			{Name: "CEX/AP", State: interfaceState("/dev/z90crypt", "/sys/bus/ap")},
 			{Name: "openCryptoki/PKCS#11", State: commandState("pkcs11-tool", "p11tool")},
 		},
+		PKCS11: &hardware.PKCS11,
+		EP11:   &hardware.EP11,
 	}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")

@@ -37,12 +37,14 @@ type Interface struct {
 }
 
 type Inventory struct {
-	SchemaVersion string      `json:"schema_version"`
-	Host          string      `json:"host"`
-	Arch          string      `json:"arch"`
-	OpenSSL       string      `json:"openssl,omitempty"`
-	Providers     []Provider  `json:"providers"`
-	Interfaces    []Interface `json:"interfaces"`
+	SchemaVersion string            `json:"schema_version"`
+	Host          string            `json:"host"`
+	Arch          string            `json:"arch"`
+	OpenSSL       string            `json:"openssl,omitempty"`
+	Providers     []Provider        `json:"providers"`
+	Interfaces    []Interface       `json:"interfaces"`
+	PKCS11        *PKCS11Capability `json:"pkcs11,omitempty"`
+	EP11          *EP11Capability   `json:"ep11,omitempty"`
 }
 
 // Normalize turns raw OpenSSL algorithm-list lines into conservative records.
