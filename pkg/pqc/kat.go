@@ -82,15 +82,36 @@ func RunKAT(manifestPath, algorithm string) KATResult {
 }
 
 func SelectRequested(requested string, candidates []Algorithm, policy Policy) (Selection, error) {
+	expectedKind, standardPQC := standardPQCKind(requested)
+	if isPQC(requested) && !standardPQC {
+		return Selection{Reason: "requested PQC algorithm is not a registered standard parameter set"}, fmt.Errorf("requested PQC algorithm %q is unsupported or legacy", requested)
+	}
+
+	if !standardPQC {
+		if policy.RequirePQC {
+			return Selection{Reason: "PQC is required; explicit classical request rejected"}, fmt.Errorf("requested classical algorithm %q violates RequirePQC", requested)
+		}
+		if policy.RejectDowngrade {
+			for _, candidate := range candidates {
+				if isPQC(candidate.Name) {
+					return Selection{DowngradeRejected: true, Reason: "explicit classical request would downgrade an offered PQC candidate"}, fmt.Errorf("requested classical algorithm %q is a rejected downgrade", requested)
+				}
+			}
+		}
+	}
+
 	for _, candidate := range candidates {
-		if !strings.EqualFold(candidate.Name, requested) {
+		if !strings.EqualFold(strings.TrimSpace(candidate.Name), strings.TrimSpace(requested)) {
 			continue
 		}
-		if isPQC(candidate.Name) {
+		if standardPQC {
+			if !strings.EqualFold(candidate.Kind, expectedKind) {
+				return Selection{Reason: "requested PQC algorithm has mismatched operation kind"}, fmt.Errorf("requested PQC algorithm %q requires kind %q, got %q", requested, expectedKind, candidate.Kind)
+			}
 			if _, ok := verifiedCandidate([]Algorithm{candidate}, policy.RequireKAT); !ok {
 				return Selection{Reason: "requested PQC algorithm lacks required evidence"}, fmt.Errorf("requested PQC algorithm %q is not verified", requested)
 			}
-			return Selection{Algorithm: candidate, Reason: "selected explicitly requested verified PQC"}, nil
+			return Selection{Algorithm: candidate, Reason: "selected explicitly requested verified standard PQC"}, nil
 		}
 		if !policy.AllowClassicalFallback {
 			return Selection{Reason: "classical fallback is disabled"}, fmt.Errorf("requested classical algorithm %q requires explicit fallback", requested)

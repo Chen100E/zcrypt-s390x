@@ -27,19 +27,22 @@ type Selection struct {
 // within the PQC and classical groups.
 func Select(candidates []Algorithm, policy Policy) (Selection, error) {
 	var pqcCandidates, classicalCandidates []Algorithm
+	pqcWasOffered := false
 	for _, candidate := range candidates {
 		if isPQC(candidate.Name) {
-			pqcCandidates = append(pqcCandidates, candidate)
+			pqcWasOffered = true
+			if expectedKind, ok := standardPQCKind(candidate.Name); ok && strings.EqualFold(candidate.Kind, expectedKind) {
+				pqcCandidates = append(pqcCandidates, candidate)
+			}
 		} else {
 			classicalCandidates = append(classicalCandidates, candidate)
 		}
 	}
 
 	if selected, ok := verifiedCandidate(pqcCandidates, policy.RequireKAT); ok {
-		return Selection{Algorithm: selected, Reason: "selected verified PQC candidate"}, nil
+		return Selection{Algorithm: selected, Reason: "selected verified standard PQC candidate"}, nil
 	}
 
-	pqcWasOffered := len(pqcCandidates) > 0
 	if policy.RequirePQC {
 		return Selection{DowngradeRejected: pqcWasOffered, Reason: "no PQC candidate passed the required evidence"}, fmt.Errorf("PQC migration policy: no verified PQC candidate")
 	}
@@ -70,8 +73,24 @@ func verifiedCandidate(candidates []Algorithm, requireKAT bool) (Algorithm, bool
 	return Algorithm{}, false
 }
 
+func standardPQCKind(name string) (string, bool) {
+	switch strings.ToUpper(strings.TrimSpace(name)) {
+	case "ML-KEM-512", "ML-KEM-768", "ML-KEM-1024":
+		return "kem", true
+	case "ML-DSA-44", "ML-DSA-65", "ML-DSA-87":
+		return "signature", true
+	default:
+		return "", false
+	}
+}
+
 func isPQC(name string) bool {
-	upper := strings.ToUpper(name)
+	upper := strings.ToUpper(strings.TrimSpace(name))
+	if _, ok := standardPQCKind(upper); ok {
+		return true
+	}
+	// Legacy and malformed PQC-looking names remain PQC for downgrade
+	// detection, but standardPQCKind keeps them out of verified selection.
 	for _, marker := range []string{"ML-KEM", "ML-DSA", "SLH-DSA", "KYBER", "DILITHIUM", "SPHINCS"} {
 		if strings.Contains(upper, marker) {
 			return true

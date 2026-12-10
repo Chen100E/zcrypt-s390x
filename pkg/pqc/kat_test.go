@@ -43,3 +43,36 @@ func TestSelectRequestedRequiresExplicitClassicalFallback(t *testing.T) {
 		t.Fatal("classical selection succeeded without explicit fallback")
 	}
 }
+
+func TestSelectRequestedRejectsClassicalWhenPQCRequired(t *testing.T) {
+	_, err := SelectRequested("ECDSA", []Algorithm{{Name: "ECDSA", State: KATPassed}}, Policy{RequirePQC: true, RequireKAT: true, AllowClassicalFallback: true})
+	if err == nil {
+		t.Fatal("explicit classical request bypassed RequirePQC")
+	}
+}
+
+func TestSelectRequestedRejectsClassicalDowngradeWithPQCCandidate(t *testing.T) {
+	for _, state := range []State{Advertised, KATPassed} {
+		_, err := SelectRequested("ECDSA", []Algorithm{
+			{Name: "ML-KEM-768", Kind: "kem", State: state},
+			{Name: "ECDSA", State: KATPassed},
+		}, Policy{RejectDowngrade: true, RequireKAT: true, AllowClassicalFallback: true})
+		if err == nil {
+			t.Fatalf("explicit classical request bypassed RejectDowngrade with PQC state %s", state)
+		}
+	}
+}
+
+func TestSelectRequestedRejectsUnknownStandardParameterEvenWhenMarkedKATPassed(t *testing.T) {
+	_, err := SelectRequested("ML-KEM-999", []Algorithm{{Name: "ML-KEM-999", Kind: "kem", State: KATPassed}}, Policy{RequirePQC: true, RequireKAT: true})
+	if err == nil {
+		t.Fatal("unknown ML-KEM parameter set accepted as verified")
+	}
+}
+
+func TestSelectRequestedRejectsWrongAlgorithmKind(t *testing.T) {
+	_, err := SelectRequested("ML-DSA-65", []Algorithm{{Name: "ML-DSA-65", Kind: "kem", State: KATPassed}}, Policy{RequirePQC: true, RequireKAT: true})
+	if err == nil {
+		t.Fatal("signature algorithm accepted from KEM evidence")
+	}
+}
