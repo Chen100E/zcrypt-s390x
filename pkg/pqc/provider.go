@@ -51,6 +51,9 @@ type Inventory struct {
 	PKCS11        *PKCS11Capability `json:"pkcs11,omitempty"`
 	EP11          *EP11Capability   `json:"ep11,omitempty"`
 	Usability     []UsabilityResult `json:"usability,omitempty"`
+	// KAT records what happened to each provider vector claim: promoted,
+	// failed, or ignored because it was not provider-bound evidence.
+	KAT []KATBinding `json:"kat,omitempty"`
 }
 
 func Normalize(provider, version string, active bool, kind string, lines string) []Algorithm {

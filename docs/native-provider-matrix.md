@@ -61,6 +61,53 @@ Each matrix job invokes the fixed OpenSSL 3.5.10 `test/evp_test` binary directly
 
 The terminal TAP test count is one per direct `evp_test` invocation; it is not confused with the vector count. The encap/decap and sigver corpora include negative/modified cases. The official `test_ml_kem_codecs` recipe additionally exercised exact key/ciphertext/shared-secret comparisons and invalid PCT/length rejection; `test_ml_dsa` exercised modified-signature rejection. Its raw output is retained only as SHA-256 `46722e906db3936262043ad9ab67183f8b019185ecb0791ac81fc60ff49b6b51` in `openssl-negative-tests.json`.
 
+## Vector-bound state: `kat_pass` requires the provider that ran the vectors
+
+Executing the vectors was previously a separate artifact. An operator deciding
+whether to migrate a host needs the answer in one place, per parameter set, so
+`cmd/pqc-capability -kat-plan <plan>` now runs the official jobs and binds each
+result into the inventory (`kat[]`, and the algorithm's `state`).
+
+The binding is deliberately narrow:
+
+- only `openssl-official-evp_test` jobs become attestations. A third-party
+  software ACVP implementation is `kat_ignored` with the backend named — it is
+  neither provider success nor provider failure. This is the rule that keeps
+  CIRCL evidence from being read as provider or hardware capability;
+- coverage is read from the checksum-pinned fixture text, so the shared
+  `evppkey_ml_kem_encap_decap.txt` covers 512/768/1024 and
+  `evppkey_ml_dsa_siggen.txt` covers 44/65/87, while labels or aliases cannot
+  invent coverage;
+- the parameter set must already be `usable`, the runner must have finished
+  `passed` with a positive executed and vector count and zero failures, the
+  inputs must be checksum-verified, and the runner's backend version must equal
+  the active provider's version. Any failure of these conditions is
+  `kat_ignored` (not eligible) or `kat_fail` (eligible and wrong).
+
+Result on ci17 with the isolated OpenSSL 3.5.10 default provider:
+
+| Parameter set | State | Fixtures bound | Official vectors |
+| --- | --- | --- | ---: |
+| ML-KEM-512 | `kat_pass` | keygen 512 + encap/decap | 100 + 105 |
+| ML-KEM-768 | `kat_pass` | keygen 768 + encap/decap | 100 + 105 |
+| ML-KEM-1024 | `kat_pass` | keygen 1024 + encap/decap | 100 + 105 |
+| ML-DSA-44 | `kat_pass` | keygen + siggen + sigver | 75 + 180 + 90 |
+| ML-DSA-65 | `kat_pass` | keygen + siggen + sigver | 75 + 180 + 90 |
+| ML-DSA-87 | `kat_pass` | keygen + siggen + sigver | 75 + 180 + 90 |
+
+Negative control, same plan, same executed vectors, system OpenSSL 3.0.2:
+`kat_pass=0 kat_fail=0 kat_ignored=6`, and zero algorithms promoted. The vector
+run passed, yet nothing was promoted, because the host's provider does not offer
+the parameter sets — which is exactly the fail-closed property a migration
+decision needs. The plain inventory (no `-kat-plan`) on 3.0.2 remains
+byte-identical to `system-openssl-3.0.2.json` (same SHA-256), so the new field
+does not perturb the existing baseline.
+
+The whole vector workload is small: seven jobs, 771 ms total wall, single
+worker, peak RSS 13 MiB. It is reported because it was measured, not as a
+capacity argument — if anything it shows this path is far from the requested
+12 GB.
+
 ## Fair resource comparison
 
 The two matrix runs used the same warmed OpenSSL build and input files. worker=1 and worker=2 were both bounded by the same 600-second plan deadline. The runner reports max concurrency 1 and 2 respectively; outer `/usr/bin/time -v` records are in the workload evidence logs. This is not a 4-worker result and does not justify pretending that a 2-vCPU host has 4-vCPU capacity. The separate OpenSSL cold build is recorded in the build timing file.
@@ -83,6 +130,8 @@ The script applies `LD_LIBRARY_PATH`, `OPENSSL_MODULES`, and `OPENSSL_CONF` only
 - `docs/evidence/native-provider/native-openssl-3.5.10.json`
 - `docs/evidence/native-provider/system-openssl-3.0.2.json`
 - `docs/evidence/native-provider/usability-openssl-3.5.10.json`
+- `docs/evidence/native-provider/kat-binding-openssl-3.5.10.json`
+- `docs/evidence/native-provider/kat-binding-system-openssl-3.0.2.json`
 - `docs/evidence/native-provider/openssl-negative-tests.json`
 - `docs/evidence/native-provider/plans-provider-w1.json`
 - `docs/evidence/native-provider/plans-provider-w2.json`

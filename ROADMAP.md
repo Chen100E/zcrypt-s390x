@@ -60,6 +60,8 @@ commit. The queue moves forward only; missed days are never backfilled.
     future provider/compiler matrix; this is not the final evidence freeze.
 13. [ ] Freeze the 4 vCPU / 12 GB RAM / 150 GB disk application evidence pack,
     mapping each requested resource to measured build/test/cache/artifact use.
+14. [x] Bind provider-executed official PQC vectors into the inventory state (`kat[]`) with
+   fail-closed promotion and an explicit `kat_ignored` state for non-provider backends.
 
 
 ## Provider sprint evidence (2026-12-10)
@@ -69,6 +71,7 @@ commit. The queue moves forward only; missed days are never backfilled.
 - [x] Execute official OpenSSL `evp_test` ML-KEM and ML-DSA ACVP-derived files through strict TAP evidence.
 - [x] Measure `usable`, not only `advertised`: a bounded ML-KEM encapsulation/decapsulation and ML-DSA sign/verify round trip promotes a parameter set to `usable` only on success, with system OpenSSL 3.0.2 as the unchanged negative control. The schema separates terminal TAP test count from official vector count and rejects bailout, missing/zero plan, invalid, all-skip, truncated, and exit-zero failure output.
 - [x] Bind provider matrix inputs to SHA-256 checksums and reject dirty git trees and symlinked input files. Preserve raw streams only as hashes; stored evidence is redacted.
+- [x] Bind official vector execution into the capability inventory (`-kat-plan`). Coverage is derived from the checksum-pinned fixture text, a parameter set reaches `kat_pass` only when the vectors ran on the provider under test and the set was already `usable`, and any non-provider backend (CIRCL software ACVP) is `kat_ignored`. ci17 evidence: 6/6 `kat_pass` on isolated OpenSSL 3.5.10; system 3.0.2 promotes nothing even though the same vectors executed.
 - [ ] Resource evidence is still insufficient by itself for 12 GB RAM or 150 GB disk. The current one/two-worker native provider runs are bounded measurements on 2 vCPU/4 GB; capacity claims remain a measured plan, not a conclusion.
 
 ## 2026-12-25 application-readiness deadline

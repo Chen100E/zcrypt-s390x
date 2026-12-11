@@ -5,14 +5,22 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
 
 	"github.com/Chen100E/zcrypt-s390x/pkg/pqc"
+	"github.com/Chen100E/zcrypt-s390x/pkg/regression"
 )
+
+// maxFixtureBytes bounds the vector-file read used to derive parameter-set
+// coverage. A fixture is a text recipe, so this is far above any real file and
+// still keeps a stray huge path from being slurped into memory.
+const maxFixtureBytes = 4 << 20
 
 func run(name string, args ...string) string {
 	out, err := exec.Command(name, args...).CombinedOutput()
@@ -25,6 +33,7 @@ func run(name string, args ...string) string {
 func main() {
 	probeUsability := flag.Bool("usability", true, "execute a bounded ML-KEM/ML-DSA round trip for each advertised algorithm")
 	probeTimeout := flag.Duration("usability-timeout", 20*time.Second, "per-step timeout for the usability probe")
+	katPlan := flag.String("kat-plan", "", "execute this crypto-regression plan of official OpenSSL evp_test vector jobs and bind the results to the inventory")
 	flag.Parse()
 	opensslBinary := os.Getenv("OPENSSL_BINARY")
 	if opensslBinary == "" {
@@ -49,6 +58,16 @@ func main() {
 		usability = pqc.ProbeUsability(context.Background(), opensslBinary, *probeTimeout, candidates)
 		pqc.ApplyUsability(providers, usability)
 	}
+	// KAT binding runs after usability: published vectors may only raise a
+	// parameter set that already completed a real operation, never leapfrog it.
+	var kat []pqc.KATBinding
+	if *katPlan != "" {
+		kat, err = bindVectorPlan(*katPlan, providers)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "kat: "+err.Error())
+			os.Exit(1)
+		}
+	}
 	hardware := pqc.CollectPKCS11EP11(context.Background())
 	inv := pqc.Inventory{
 		SchemaVersion: "pqc-capability/v1",
@@ -63,6 +82,7 @@ func main() {
 		PKCS11:    &hardware.PKCS11,
 		EP11:      &hardware.EP11,
 		Usability: usability,
+		KAT:       kat,
 	}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
@@ -70,6 +90,132 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+// bindVectorPlan executes the plan and projects each official vector job onto
+// the parameter sets its checksum-pinned fixture actually exercises. Results
+// from any other backend are never turned into attestations, so a third-party
+// software KAT cannot be recorded as provider or hardware evidence.
+func bindVectorPlan(planPath string, providers []pqc.Provider) ([]pqc.KATBinding, error) {
+	plan, err := regression.LoadPlan(planPath)
+	if err != nil {
+		return nil, err
+	}
+	result, err := regression.Run(context.Background(), plan)
+	if err != nil {
+		return nil, err
+	}
+	// Persist the raw runner report (counts, wall/CPU time, peak RSS, redacted
+	// output hash) so the binding can be audited against the run that produced
+	// it. A pre-existing run directory is refused by the writer, which is why
+	// this is a warning rather than a fatal error.
+	if dir, werr := regression.WriteArtifacts(plan, result); werr != nil {
+		fmt.Fprintf(os.Stderr, "kat: artifacts not written: %v\n", werr)
+	} else {
+		fmt.Fprintf(os.Stderr, "kat: runner report %s\n", dir)
+	}
+	byID := make(map[string]regression.JobResult, len(result.Jobs))
+	for _, jr := range result.Jobs {
+		byID[jr.ID] = jr
+	}
+
+	var attestations []pqc.KATAttestation
+	official := 0
+	for _, job := range plan.Jobs {
+		jr, ok := byID[job.ID]
+		if !ok {
+			continue
+		}
+		if job.Backend != pqc.KATBackendOpenSSLEvpTest {
+			continue
+		}
+		official++
+		fixturePath, fixtureRel := fixtureOf(job)
+		if fixturePath == "" {
+			continue
+		}
+		text, err := readBounded(fixturePath, maxFixtureBytes)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "kat: %s: unreadable fixture %s: %v\n", job.ID, fixturePath, err)
+			continue
+		}
+		sets := pqc.CoverageFromFixtureText(string(text))
+		if len(sets) == 0 {
+			fmt.Fprintf(os.Stderr, "kat: %s: fixture names no registered PQC parameter set\n", job.ID)
+			continue
+		}
+		for _, set := range sets {
+			attestations = append(attestations, pqc.KATAttestation{
+				ParameterSet:   set,
+				Backend:        jr.Backend,
+				BackendVersion: jr.BackendVersion,
+				RunnerStatus:   string(jr.Status),
+				Fixture:        fixturePath,
+				FixtureSHA256:  job.InputSHA256[fixtureRel],
+				Executed:       jr.Executed,
+				Failed:         jr.FailedTests,
+				Vectors:        jr.VectorCount,
+				SourceVerified: jr.SourceVerified,
+			})
+		}
+	}
+	if official == 0 {
+		return nil, fmt.Errorf("plan %s has no %s jobs; refusing to bind non-provider vector results", planPath, pqc.KATBackendOpenSSLEvpTest)
+	}
+
+	bindings := pqc.BindKAT(providers, attestations)
+	pass, fail, ignored := 0, 0, 0
+	for _, b := range bindings {
+		switch b.State {
+		case pqc.KATPassed:
+			pass++
+		case pqc.KATFailed:
+			fail++
+		default:
+			ignored++
+		}
+	}
+	fmt.Fprintf(os.Stderr, "kat: %d vector jobs, %d bindings (kat_pass=%d kat_fail=%d kat_ignored=%d)\n",
+		official, len(bindings), pass, fail, ignored)
+	return bindings, nil
+}
+
+// fixtureOf returns the absolute fixture path and its path relative to the
+// job's work directory, which is the key the plan uses for input checksums.
+func fixtureOf(job regression.Job) (abs, rel string) {
+	if len(job.Args) == 0 {
+		return "", ""
+	}
+	candidate := job.Args[len(job.Args)-1]
+	if !strings.Contains(candidate, ".txt") {
+		return "", ""
+	}
+	if !filepath.IsAbs(candidate) {
+		candidate = filepath.Join(job.WorkDir, candidate)
+	}
+	rel = candidate
+	if job.WorkDir != "" {
+		if trimmed, err := filepath.Rel(job.WorkDir, candidate); err == nil {
+			rel = filepath.ToSlash(trimmed)
+		}
+	}
+	return candidate, rel
+}
+
+func readBounded(path string, limit int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("fixture exceeds %d bytes", limit)
+	}
+	return data, nil
 }
 
 func interfaceState(paths ...string) pqc.State {

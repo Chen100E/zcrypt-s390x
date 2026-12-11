@@ -1,0 +1,95 @@
+{
+  "schema_version": "pqc-capability/v1",
+  "host": "linuxone",
+  "arch": "s390x",
+  "openssl": "OpenSSL 3.0.2 15 Mar 2022 (Library: OpenSSL 3.0.2 15 Mar 2022)",
+  "providers": [
+    {
+      "name": "default",
+      "version": "3.0.2",
+      "active": true
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "CEX/AP",
+      "state": "advertised"
+    },
+    {
+      "name": "openCryptoki/PKCS#11",
+      "state": "unavailable"
+    }
+  ],
+  "pkcs11": {
+    "module_paths": [],
+    "token_paths": [],
+    "slot_count": null,
+    "enumeration_state": "not_enumerated",
+    "mechanisms": [],
+    "unavailable_reason": "no pkcs11-tool, p11tool, or pkcsconf executable; mechanisms unavailable"
+  },
+  "ep11": {
+    "device_path": "/dev/z90crypt",
+    "device_major": 10,
+    "device_minor": 120,
+    "cards": [],
+    "ep11_available": false,
+    "reason": "no online EP11 CEX card and enumerated PQC mechanism evidence"
+  },
+  "kat": [
+    {
+      "parameter_set": "ML-DSA-44",
+      "state": "kat_ignored",
+      "reason": "parameter set is not offered by an active provider",
+      "backend": "openssl-official-evp_test",
+      "fixture": "evppkey_ml_dsa_keygen.txt",
+      "executed": 1,
+      "vectors": 75
+    },
+    {
+      "parameter_set": "ML-DSA-65",
+      "state": "kat_ignored",
+      "reason": "parameter set is not offered by an active provider",
+      "backend": "openssl-official-evp_test",
+      "fixture": "evppkey_ml_dsa_keygen.txt",
+      "executed": 1,
+      "vectors": 75
+    },
+    {
+      "parameter_set": "ML-DSA-87",
+      "state": "kat_ignored",
+      "reason": "parameter set is not offered by an active provider",
+      "backend": "openssl-official-evp_test",
+      "fixture": "evppkey_ml_dsa_keygen.txt",
+      "executed": 1,
+      "vectors": 75
+    },
+    {
+      "parameter_set": "ML-KEM-1024",
+      "state": "kat_ignored",
+      "reason": "parameter set is not offered by an active provider",
+      "backend": "openssl-official-evp_test",
+      "fixture": "evppkey_ml_kem_1024_keygen.txt",
+      "executed": 1,
+      "vectors": 100
+    },
+    {
+      "parameter_set": "ML-KEM-512",
+      "state": "kat_ignored",
+      "reason": "parameter set is not offered by an active provider",
+      "backend": "openssl-official-evp_test",
+      "fixture": "evppkey_ml_kem_512_keygen.txt",
+      "executed": 1,
+      "vectors": 100
+    },
+    {
+      "parameter_set": "ML-KEM-768",
+      "state": "kat_ignored",
+      "reason": "parameter set is not offered by an active provider",
+      "backend": "openssl-official-evp_test",
+      "fixture": "evppkey_ml_kem_768_keygen.txt",
+      "executed": 1,
+      "vectors": 100
+    }
+  ]
+}
