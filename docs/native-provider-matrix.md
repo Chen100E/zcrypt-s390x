@@ -59,7 +59,7 @@ Each matrix job invokes the fixed OpenSSL 3.5.10 `test/evp_test` binary directly
 | ML-DSA siggen | `evppkey_ml_dsa_siggen.txt` | 180 observed | 650 ms | 698 ms | pass |
 | ML-DSA sigver | `evppkey_ml_dsa_sigver.txt` | 90 observed | 30 ms | 60 ms | pass |
 
-The terminal TAP test count is one per direct `evp_test` invocation; it is not confused with the vector count. The encap/decap and sigver corpora include negative/modified cases. The official `test_ml_kem_codecs` recipe additionally exercised exact key/ciphertext/shared-secret comparisons and invalid PCT/length rejection; `test_ml_dsa` exercised modified-signature rejection. Its raw output is retained only as SHA-256 `46722e906db3936262043ad9ab67183f8b019185ecb0791ac81fc60ff49b6b51` in `openssl-negative-tests.json`.
+The terminal TAP test count is one per direct `evp_test` invocation; it is not confused with the vector count. The encap/decap and sigver corpora include negative/modified cases. The official `test_ml_kem_codecs` recipe exercised reference key/ciphertext/shared-secret comparisons and malformed/mixed private-key PCT rejection. The OpenSSL `test_ml_dsa` recipe exercises key conversions and its configured test binary; this recipe is not described as a mutated-signature rejection test. Explicit negative signature/ciphertext/length behavior is separately measured by `scripts/reproduce-native-pqc-negative.py` on OpenSSL 4.1.1. Its raw output is retained only as SHA-256 `46722e906db3936262043ad9ab67183f8b019185ecb0791ac81fc60ff49b6b51` in `openssl-negative-tests.json`.
 
 ## Vector-bound state: `kat_pass` requires the provider that ran the vectors
 
@@ -174,7 +174,7 @@ Run on ci17 only:
 /root/zcrypt-s390x/scripts/reproduce-native-provider.sh
 ```
 
-The script applies `LD_LIBRARY_PATH`, `OPENSSL_MODULES`, and `OPENSSL_CONF` only to the private commands. It never changes global PATH, system OpenSSL, system modules, or `/etc/ssl`. Plans and all evidence inputs are checksummed under `docs/evidence/native-provider/`.
+The script applies `LD_LIBRARY_PATH`, `OPENSSL_MODULES`, and `OPENSSL_CONF` only to the private commands. It never changes global PATH, system OpenSSL, system modules, or `/etc/ssl`. Plans and evidence inputs are checksummed under `docs/evidence/native-provider/`. From the repository root, run `(cd docs/evidence/native-provider && sha256sum -c SHA256SUMS)`; manifest paths are relative to that directory.
 
 ## Evidence index
 
@@ -190,3 +190,70 @@ The script applies `LD_LIBRARY_PATH`, `OPENSSL_MODULES`, and `OPENSSL_CONF` only
 - `docs/evidence/native-provider/plans-provider-w2.json`
 - `docs/evidence/crypto-matrix/20261210T-provider-w1/`
 - `docs/evidence/crypto-matrix/20261210T-provider-w2/`
+
+
+## Second maintained series: OpenSSL 4.0.4
+
+OpenSSL's official Downloads and release-lifecycle pages were checked again on 2026-12-12. The then-current supported 4.0 release was 4.0.4 (released 2026-12-01; support through 2027-05-14). The 2026-12-01 official security advisory lists 4.0.4 as the upgrade for 4.0 users. The immutable source tag resolves to commit `17b1bb350226597ba99c8670164dc63576f0d715` (tag object `62a68575038f2bbf1483b4f692ba88021a918b87`). The official tarball's published SHA-256 and local `sha256sum` both equal `88224ea8adb1e1802465e2c9095decc7ab8b44b55b9bcf734745bfc2acfa4cd2`.
+
+This additional series was built privately with GNU Make 4.4.1 and `-j1`; system OpenSSL, libcrypto, modules, and `/etc/ssl` were unchanged. Build result: 5:32.21 wall, 292.03 user seconds, 27.80 system seconds, 128352 KiB peak RSS. The OpenSSL 4.0.4 source/build tree occupied 844562940 bytes, the installed prefix 25283301 bytes, and the combined native-openssl workload tree 1157489579 bytes at measurement. The compressed upstream tarball is about 53 MiB. This second release is a short-lived supported stable line, not the LTS recommendation.
+
+The 4.0.4 default provider is active and reports 18 algorithms, including ML-KEM-512/768/1024 and ML-DSA-44/65/87. The current capability probe measures all six as `usable`; the checksum-bound `evp_test` plan then bound official vectors to all six as `kat_pass`. Exact per-test evidence comes from OpenSSL 4.0.4's own source tree, not copied 3.5.10 fixtures:
+
+| Job | OpenSSL 4.0.4 official fixture | Vector count | Status |
+| --- | --- | ---: | --- |
+| ML-KEM 512 keygen | `evppkey_ml_kem_512_keygen.txt` | 100 | pass |
+| ML-KEM 768 keygen | `evppkey_ml_kem_768_keygen.txt` | 100 | pass |
+| ML-KEM 1024 keygen | `evppkey_ml_kem_1024_keygen.txt` | 100 | pass |
+| ML-KEM encap/decap | `evppkey_ml_kem_encap_decap.txt` | 108 | pass |
+| ML-DSA keygen | `evppkey_ml_dsa_keygen.txt` | 78 | pass |
+| ML-DSA siggen | `evppkey_ml_dsa_siggen.txt` | 186 | pass |
+| ML-DSA sigver | `evppkey_ml_dsa_sigver.txt` | 90 | pass |
+
+The strict TAP adapter verified one terminal invocation per job and separately counted upstream vector summaries; output is redacted and reports contain per-job wall/user/system/RSS/output metrics. `kat-binding-openssl-4.0.4.json` is a separate execution of this plan specifically to generate capability inventory `kat[]`; its runner artifact is retained at `docs/evidence/crypto-matrix/20261212T-openssl-4.0.4-kat-binding/`. The primary matrix report is `docs/evidence/crypto-matrix/20261212T-openssl-4.0.4-provider-w1/report.json`.
+
+Comparison boundary:
+- System OpenSSL 3.0.2: default provider active, no ML-KEM/ML-DSA listed, no usable PQC capability; its native provider KAT bindings are `kat_ignored`.
+- Isolated OpenSSL 3.5.10 LTS: six ML parameter sets have distinct `usable` and official-vector `kat_pass` evidence.
+- Isolated OpenSSL 4.0.4: six ML parameter sets have distinct `usable` and official-vector `kat_pass` evidence.
+
+
+The official OpenSSL 4.0.4 negative-test recipes `15-test_ml_kem_codecs.t` and `30-test_ml_dsa.t` were invoked by `make -j1 test TESTS="test_ml_kem_codecs test_ml_dsa"`; both targeted recipes reported `ok` and the runner returned `Result: PASS`. The codec recipe checks malformed/mixed private-key import and PCT failure, while `test_ml_dsa` covers key conversions; neither is claimed here as a bad-ciphertext or bad-signature negative test. The separate 4.1.1 native probe below exercises those negative behaviors. The harness also reported its unrelated FIPS-module-config test as skipped because this was not a FIPS build; this is not counted as a targeted PQC skip. Only a SHA-256, byte count, exit status, and selected redacted test summary lines are retained in `openssl-4.0.4-negative-tests.json`; raw output was removed.
+
+These are OpenSSL software-provider measurements, not CPACF-PQC hardware or FIPS certification, and do not imply that 4 vCPU/12 GiB/150 GB is required. Reproduce the 4.0.4 vector run with `docs/evidence/native-provider/plans-provider/plan-4.0.4-w1.json`; source/prefix/executables remain isolated under `/root/ci17-crypto-workloads/native-openssl`.
+
+## Current stable series: OpenSSL 4.1.1 (2026-12-12)
+
+The official Downloads page lists 4.1.1 as the latest 4.1 release (released 2026-12-01; EOL 2027-11-23), alongside 4.0.4 and 3.5.10 LTS. The 2026-12-01 OpenSSL security advisory calls for 4.1 users to upgrade to 4.1.1. The exact source archive SHA-256 is `cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62` (verified against the official `.sha256` file); tag `openssl-4.1.1` resolves to commit `e6d19b7ea82019f3b12f1dc6c291e4d7bda36e39` (tag object `084cfcafe95b030d95397788996ddcd5a2130e80`). Links: [Downloads](https://openssl-library.org/source/), [release strategy](https://openssl-library.org/policies/releasestrat/), [2026-12-01 advisory](https://openssl-library.org/news/secadv/20261201.txt).
+
+The build used a private prefix `/root/ci17-crypto-workloads/native-openssl/prefix/openssl-4.1.1`, private modules/config, GNU Make 4.4.1 and `-j1`; the system OpenSSL, libcrypto, modules and `/etc/ssl` were not changed. Build resources: `6:18.56` wall, 334.18 user, 32.59 system seconds, peak RSS 155600 KiB; install was measured separately. Source/build tree 1095722497 bytes; installed prefix 26447645 bytes; provider modules 214600 bytes; object/archive files in source tree 62959004 bytes; standalone `.debug` files 0 (0 bytes). The compressed source archive is 55,863,916 bytes. The full external native-openssl workload tree was 3208223465 bytes at measurement, and the filesystem had 20.88 GiB available (still above the required 8 GiB reserve). See `openssl-4.1.1-provenance.json` for the exact values and logs. The isolated report directory is 11,512 bytes. The full retained 4.1.1 evidence bundle (inventory, KAT binding, version, two pinned plans, official and functional negative evidence, and the primary + binding report directories; excludes the shared source/build provenance) is 137034 bytes. With current free disk and an 8 GiB reserve this yields a theoretical upper bound of 100919 identical bundles. This is storage arithmetic, not a retention recommendation or proof that 4 vCPU/12 GiB/150 GB is needed.
+
+Comparable native build/storage measurements (source trees are post-build; the compressed-prefix archive is a streamed size measurement and was not retained):
+
+| Version | `make -j1` wall / user / sys / peak RSS | Source/build tree bytes | Prefix bytes | Provider modules bytes | `.o`/`.a`/`.lo` bytes | Compressed prefix bytes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 3.5.10 LTS | 5:22.88 / 285.27 s / 27.39 s / 130,236 KiB | 982,127,207 | 25,390,055 | 197,560 | 56,396,538 | 8,453,826 |
+| 4.0.4 | 5:32.21 / 292.03 s / 27.80 s / 128,352 KiB | 845,220,481 | 25,283,301 | 206,016 | 57,200,384 | 8,546,529 |
+| 4.1.1 | 6:18.56 / 334.18 s / 32.59 s / 155,600 KiB | 1,095,722,497 | 26,447,645 | 214,600 | 62,959,004 | 8,743,179 |
+
+All builds used private GNU Make 4.4.1 at `-j1`; installed `openssl`, `libcrypto`, and `libssl` ELFs contain 0 bytes of `.debug_*` sections, and no standalone `.debug` files were generated. Object/archive size is accounted separately from the whole source/build tree. The whole `native-openssl` workload directory measured 3,208,223,465 bytes; it remains below the 8 GiB added-data budget, with 20.88 GiB free on the 50 GB filesystem after the build. Build/install timing files are under `/root/ci17-crypto-workloads/native-openssl/logs/`; no dedicated OpenSSL build-cache directory was used.
+
+The actual OpenSSL 4.1.1 `default` provider is active and advertises 18 algorithms; all six ML-KEM/ML-DSA parameter sets passed the bounded usability probes. The provider inventory is `native-openssl-4.1.1.json`. The checksum-bound official `test/evp_test` matrix runs seven jobs over OpenSSL's 4.1.1 source data, separately counting 762 vectors (test invocation count is not the vector count):
+
+| Job | Vectors | Status |
+| --- | ---: | --- |
+| `mlkem-512-keygen` | 100 | passed |
+| `mlkem-768-keygen` | 100 | passed |
+| `mlkem-1024-keygen` | 100 | passed |
+| `mlkem-encap-decap` | 108 | passed |
+| `mldsa-keygen` | 78 | passed |
+| `mldsa-siggen` | 186 | passed |
+| `mldsa-sigver` | 90 | passed |
+
+All seven jobs pass with one worker and maximum concurrency one. The report is `docs/evidence/crypto-matrix/20261212T-openssl-4.1.1-provider-w1/report.json`; the separate capability-binding execution is under `20261212T-openssl-4.1.1-kat-binding/`. The binding records six `kat_pass`, zero failed, and zero ignored parameter sets. KAT pass means the official input and expected output were actually compared by `evp_test`; it does not mean hardware acceleration.
+
+OpenSSL's own `make -j1 test TESTS="test_ml_kem_codecs test_ml_dsa"` also returned exit 0 and both targeted recipes reported `ok`. Its non-FIPS build skipped only the unrelated FIPS module configuration preparation. The recipe output is stored as a hash plus redacted test lines in `openssl-4.1.1-negative-tests.json`; no raw output remains. This recipe result alone does not claim bad-signature verification coverage.
+
+The three-version reproduction script was run at `20261212T211524Z`; the pinned 3.5.10, 4.0.4, and 4.1.1 runner reports all passed `crypto-matrix verify` (see their `openssl-*-repro-20261212T211524Z/` directories). The same run repeated the negative probe and removed its temporary material.
+
+A separate reproducible native behavior probe (`scripts/reproduce-native-pqc-negative.py`) created ephemeral keys/material, checked valid controls, mutated ML-DSA signature rejection, ML-KEM valid encapsulation/decapsulation, FO implicit rejection of a same-length modified ciphertext (successful decapsulation with a different secret), and rejection of a truncated ciphertext and truncated public-key DER. All assertions passed; generated private keys/shared secrets and raw output were deleted, retaining only statuses and output hashes in `openssl-4.1.1-native-negative.json`. This is functional negative-path evidence, not a KAT. The shared-secret comparison is used only inside the temporary directory and no secret value or hash is recorded.

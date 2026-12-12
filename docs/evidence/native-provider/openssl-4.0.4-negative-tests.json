@@ -1,0 +1,17 @@
+{
+  "schema_version": "openssl-negative-test-evidence/v1",
+  "version": "4.0.4",
+  "command": "make -j1 test TESTS='test_ml_kem_codecs test_ml_dsa'",
+  "exit_code": 0,
+  "raw_sha256": "05c85accaedbbcbed8fcc3267fc03eb3f569432a373c2c7aa8d917cf2a14aab6",
+  "raw_bytes": 1608,
+  "raw_persisted": false,
+  "selected_redacted_lines": [
+    "/usr/bin/perl ./test/run_tests.pl test_ml_kem_codecs test_ml_dsa )",
+    "[20:45:58] 00-prep_fipsmodule_cnf.t .. skipped: FIPS module config file only supported in a fips build",
+    "[20:46:01] 30-test_ml_dsa.t ......... ok     3155 ms ( 0.02 usr  0.00 sys +  0.92 cusr  0.61 csys =  1.55 CPU)",
+    "[20:46:03] 15-test_ml_kem_codecs.t .. ok     5492 ms ( 0.03 usr  0.00 sys +  2.77 cusr  2.05 csys =  4.85 CPU)",
+    "Result: PASS"
+  ],
+  "scope": "Official OpenSSL recipe software evidence; not CPACF-PQC or FIPS certification."
+}

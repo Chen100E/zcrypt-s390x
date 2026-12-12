@@ -1,0 +1,165 @@
+{
+  "schema_version": "native-provider-provenance/v1",
+  "version": "4.0.4",
+  "series": "4.0",
+  "release_date": "2026-12-01",
+  "support_until": "2027-05-14",
+  "official_download": "https://github.com/openssl/openssl/releases/download/openssl-4.0.4/openssl-4.0.4.tar.gz",
+  "official_release_page": "https://openssl-library.org/source/",
+  "official_release_policy": "https://openssl-library.org/policies/releasestrat/",
+  "security_advisory": "https://openssl-library.org/news/secadv/20261201.txt",
+  "tag": "openssl-4.0.4",
+  "tag_object": "62a68575038f2bbf1483b4f692ba88021a918b87",
+  "tag_commit": "17b1bb350226597ba99c8670164dc63576f0d715",
+  "tar_sha256": "88224ea8adb1e1802465e2c9095decc7ab8b44b55b9bcf734745bfc2acfa4cd2",
+  "published_sha256_verified": true,
+  "build": {
+    "host_arch": "s390x",
+    "configure": [
+      "--prefix=<private-prefix>",
+      "--openssldir=<private-prefix>/ssl",
+      "--libdir=lib",
+      "shared"
+    ],
+    "make": "GNU Make 4.4.1 private prefix",
+    "jobs": 1,
+    "exit_status": 0,
+    "user_seconds": 292.03,
+    "system_seconds": 27.8,
+    "wall": "5:32.21",
+    "peak_rss_kib": 128352,
+    "source_tree_bytes": 844562940,
+    "installed_prefix_bytes": 25283301,
+    "archive_bytes": 55309766,
+    "combined_workload_tree_bytes_after_build": 2027335820,
+    "system_openssl_modified": false,
+    "system_libcrypto_modified": false,
+    "etc_ssl_modified": false,
+    "combined_source_trees_bytes": 1838826638,
+    "increment_vs_2026-12-10_native_workload_bytes": 927072524
+  },
+  "provider": {
+    "name": "default",
+    "version": "4.0.4",
+    "active": true,
+    "algorithm_count": 18,
+    "ml_kem": [
+      "ML-KEM-512",
+      "ML-KEM-768",
+      "ML-KEM-1024"
+    ],
+    "ml_dsa": [
+      "ML-DSA-44",
+      "ML-DSA-65",
+      "ML-DSA-87"
+    ]
+  },
+  "official_vector_run": {
+    "run_id": "20261212T-openssl-4.0.4-provider-w1",
+    "source_verification": "input-sha256",
+    "workers": 1,
+    "max_concurrent": 1,
+    "jobs": [
+      {
+        "id": "mlkem-512-keygen",
+        "status": "passed",
+        "executed": 1,
+        "vector_count": 100,
+        "wall_ms": 8,
+        "user_cpu_ms": 5,
+        "system_cpu_ms": 1,
+        "peak_rss_kib": 6264,
+        "output_bytes": 467,
+        "output_redacted": true
+      },
+      {
+        "id": "mlkem-768-keygen",
+        "status": "passed",
+        "executed": 1,
+        "vector_count": 100,
+        "wall_ms": 11,
+        "user_cpu_ms": 6,
+        "system_cpu_ms": 1,
+        "peak_rss_kib": 6276,
+        "output_bytes": 477,
+        "output_redacted": true
+      },
+      {
+        "id": "mlkem-1024-keygen",
+        "status": "passed",
+        "executed": 1,
+        "vector_count": 100,
+        "wall_ms": 11,
+        "user_cpu_ms": 8,
+        "system_cpu_ms": 1,
+        "peak_rss_kib": 6288,
+        "output_bytes": 479,
+        "output_redacted": true
+      },
+      {
+        "id": "mlkem-encap-decap",
+        "status": "passed",
+        "executed": 1,
+        "vector_count": 108,
+        "wall_ms": 12,
+        "user_cpu_ms": 9,
+        "system_cpu_ms": 1,
+        "peak_rss_kib": 6696,
+        "output_bytes": 466,
+        "output_redacted": true
+      },
+      {
+        "id": "mldsa-keygen",
+        "status": "passed",
+        "executed": 1,
+        "vector_count": 78,
+        "wall_ms": 26,
+        "user_cpu_ms": 21,
+        "system_cpu_ms": 2,
+        "peak_rss_kib": 8520,
+        "output_bytes": 355,
+        "output_redacted": true
+      },
+      {
+        "id": "mldsa-siggen",
+        "status": "passed",
+        "executed": 1,
+        "vector_count": 186,
+        "wall_ms": 657,
+        "user_cpu_ms": 612,
+        "system_cpu_ms": 13,
+        "peak_rss_kib": 13196,
+        "output_bytes": 356,
+        "output_redacted": true
+      },
+      {
+        "id": "mldsa-sigver",
+        "status": "passed",
+        "executed": 1,
+        "vector_count": 90,
+        "wall_ms": 30,
+        "user_cpu_ms": 25,
+        "system_cpu_ms": 2,
+        "peak_rss_kib": 10344,
+        "output_bytes": 355,
+        "output_redacted": true
+      }
+    ]
+  },
+  "kat_binding": "kat-binding-openssl-4.0.4.json",
+  "scope": "Default-provider software evidence only; not CPACF-PQC and not FIPS validation.",
+  "official_negative_tests": {
+    "evidence_file": "openssl-4.0.4-negative-tests.json",
+    "raw_sha256": "05c85accaedbbcbed8fcc3267fc03eb3f569432a373c2c7aa8d917cf2a14aab6",
+    "raw_bytes": 1608,
+    "raw_persisted": false,
+    "exit_code": 0,
+    "selected_test_lines": [
+      "/usr/bin/perl ./test/run_tests.pl test_ml_kem_codecs test_ml_dsa )",
+      "[20:45:58] 00-prep_fipsmodule_cnf.t .. skipped: FIPS module config file only supported in a fips build",
+      "[20:46:01] 30-test_ml_dsa.t ......... ok     3155 ms ( 0.02 usr  0.00 sys +  0.92 cusr  0.61 csys =  1.55 CPU)",
+      "[20:46:03] 15-test_ml_kem_codecs.t .. ok     5492 ms ( 0.03 usr  0.00 sys +  2.77 cusr  2.05 csys =  4.85 CPU)",
+      "Result: PASS"
+    ]
+  }
+}

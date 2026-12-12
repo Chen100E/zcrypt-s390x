@@ -112,3 +112,19 @@ measured workloads remain below requested capacity.
 Hard rules: use the current ci17 HEAD, do not modify ci15 or infrastructure,
 do not claim a provider/token/mechanism is usable from names or device
 visibility, and do not claim IBM approval.
+
+
+## OpenSSL 4.0.4 second-series checkpoint (2026-12-12)
+
+- [x] Verify official 4.0.4 release, security advisory, support lifecycle, tag/commit, and published tarball SHA-256; build isolated on ci17 with `-j1` and private prefix.
+- [x] Run OpenSSL 4.0.4 default-provider discovery, real usability probes, and checksum-pinned official ML-KEM/ML-DSA `evp_test` vectors. All seven recipe jobs pass; exact vectors/resources are recorded in `docs/evidence/native-provider/openssl-4.0.4-provenance.json` and `docs/evidence/crypto-matrix/20261212T-openssl-4.0.4-provider-w1/`.
+- [ ] Continue collecting repeatable concurrent multi-version/sanitizer and retention-growth measurements before claiming requested capacity.
+
+
+## OpenSSL 4.1.1 current-stable checkpoint (2026-12-12)
+
+- [x] Checked the official Downloads/lifecycle pages and 2026-12-01 security advisory; built the latest 4.1 patch release 4.1.1 from its SHA-256-verified source tarball, privately with Make 4.4.1 and `-j1`.
+- [x] Verified a real active default provider, six usable ML-KEM/ML-DSA sets, seven checksum-bound upstream `evp_test` jobs / 762 vectors, and six provider-bound `kat_pass` results. Ran official codec/ML-DSA recipes and a separate functional negative probe for altered signatures, modified/truncated ciphertext, and malformed public-key length.
+- [x] Kept all builds isolated from system OpenSSL, libcrypto, and `/etc/ssl`; current native-openssl workload tree is ~3.21 GB with >8 GiB free disk remaining. No services/probe4 were changed; build concurrency remained one.
+- [ ] Capacity evidence still does not prove a 4 vCPU / 12 GiB / 150 GB allocation. The one-worker OpenSSL builds and provider runs are real evidence, not a request-size proof; collect representative core CI workloads and longitudinal retained-run growth without padding or artificial load.
+- [ ] Root `go test ./... -count=1` passes on the recorded HEAD, but `./scripts/check-regression.sh --strict` currently fails four existing baseline performance metrics beyond the unchanged 20% threshold. Preserve and investigate; do not alter threshold or claim all gates green.

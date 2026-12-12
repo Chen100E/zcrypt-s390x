@@ -1,0 +1,96 @@
+{
+  "schema_version": "openssl-native-pqc-negative/v1",
+  "openssl_binary": "/root/ci17-crypto-workloads/native-openssl/prefix/openssl-4.1.1/bin/openssl",
+  "openssl_version": "OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)",
+  "checks": {
+    "mldsa_keygen": {
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "passed": true
+    },
+    "mldsa_public_export": {
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "passed": true
+    },
+    "mldsa_sign_control": {
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "passed": true
+    },
+    "mldsa_verify_control": {
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "passed": true
+    },
+    "mldsa_mutated_signature_rejected": {
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "passed": true
+    },
+    "mlkem_keygen": {
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "passed": true
+    },
+    "mlkem_public_export": {
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "passed": true
+    },
+    "mlkem_encapsulation_control": {
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "passed": true
+    },
+    "mlkem_decapsulation_control": {
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "passed": true
+    },
+    "mlkem_roundtrip_shared_secret_match": {
+      "passed": true
+    },
+    "mlkem_modified_ciphertext_implicit_rejection": {
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "passed": true,
+      "semantics": "FO implicit rejection: success with a different secret"
+    },
+    "mlkem_truncated_ciphertext_rejected": {
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "passed": true
+    },
+    "mlkem_public_der_export": {
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "passed": true
+    },
+    "mlkem_truncated_public_key_rejected": {
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "passed": true
+    }
+  },
+  "captured_output_sha256": {
+    "mldsa_keygen": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "mldsa_public_export": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "mldsa_sign_control": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "mldsa_verify_control": "3e7e7a638958772c4a8333971017eb79d923b35dec44d5d46c96c46098ec80bd",
+    "mldsa_mutated_signature_rejected": "c07b77b22b27320a3f303f637f0e20c01caf2e25f1845c221aec35cea1f93c80",
+    "mlkem_keygen": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "mlkem_public_export": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "mlkem_encapsulation_control": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "mlkem_decapsulation_control": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "mlkem_modified_ciphertext_implicit_rejection": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "mlkem_truncated_ciphertext_rejected": "c629f2eeb149582c8b0c05fb2db2299ac7a8e6e1a17790f84987a0bd939d0f46",
+    "mlkem_public_der_export": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "mlkem_truncated_public_key_rejected": "5394c9ce75719fc2a1c4e2a6d85892d5cfbb240870f296df94a3264bfccb5547"
+  },
+  "raw_output_retained": false,
+  "temporary_private_keys_and_shared_secrets_retained": false,
+  "temporary_material_removed": true,
+  "scope": "OpenSSL software provider only; not CPACF-PQC or FIPS certification.",
+  "passed": true
+}

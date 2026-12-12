@@ -1,0 +1,9 @@
+OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)
+built on: Sat Dec 12 20:49:33 2026 UTC
+platform: linux64-s390x
+options:  bn(64,64)
+compiler: gcc -fPIC -pthread -m64 -Wa,--noexecstack -Wall -O3 -DB_ENDIAN -DOPENSSL_PIC -DNDEBUG
+OPENSSLDIR: "/root/ci17-crypto-workloads/native-openssl/prefix/openssl-4.1.1/ssl"
+MODULESDIR: "/root/ci17-crypto-workloads/native-openssl/prefix/openssl-4.1.1/lib/ossl-modules"
+Seeding source: os-specific
+CPUINFO: OPENSSL_s390xcap=stfle:0xfbcbfffbfeffff7c:0x7fcef0000000000:0x77003b9804a00000:0x0:kimd:0xf0000000fc000000:0x4000000000000001:klmd:0xf0000000fc000000:0x1:km:0xf070383800002828:0x282800000001:kmc:0xf070383800000000:0x1000000000000001:kmac:0xf070383800000000:0xf0f1:kmctr:0xf070383800000000:0x1:kmo:0xf070383800000000:0x1:kmf:0xf070383800000000:0x1:prno:0x9000000000000000:0xa001:kma:0x8000383800000000:0x1:pcc:0xf070383800002828:0xe0c0c00000000001:kdsa:0xf070700088888800:0x1
