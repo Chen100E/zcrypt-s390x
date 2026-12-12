@@ -24,6 +24,32 @@ visibility as availability. PKCS#11 mechanism enumeration has its own three
 states: `not_enumerated`, `enumerated_empty`, and `enumerated_list`; an empty
 list cannot silently mean both "query unavailable" and "query returned none".
 
+## Hardware binding (`hardware`)
+
+Provider and vector states answer "does this host run the algorithm". They do
+not answer "does this host run it in silicon". `hardware` answers that question
+with a separate vocabulary, so a `kat_pass` on ML-KEM/ML-DSA cannot be read as
+PQC hardware support:
+
+- `hardware_bound`: a hardware-accelerator driver won kernel dispatch. The
+  section records which driver won, its priority, and every registered
+  alternative, from `/proc/crypto` — the same data an auditor can re-read.
+  "A hardware driver exists somewhere" is not enough; only the elected winner
+  counts.
+- `software_only`: the winning implementation is portable C. The reason names
+  the winning driver.
+- `unavailable`: the hardware evidence could not be read (no `/proc/crypto`, no
+  matching registration). This is never a claim that the host lacks hardware;
+  the read error is preserved verbatim.
+
+`cpacf` carries the MSA ladder parsed from the `/proc/cpuinfo` **facilities**
+line — the `features` line only ever contains the single `msa` token, so it is
+not a level source. `classical[]` covers the primitives this tool measures.
+`pqc[]` covers the six registered parameter sets and is always `software_only`:
+CPACF implements AES, SHA-2/SHA-3, GHASH, PRNO and ECC (KDSA) only, and
+z/Architecture defines no ML-KEM or ML-DSA instruction. No combination of AES,
+SHA or ECC facility evidence may promote a PQC set to `hardware_bound`.
+
 ## KAT binding (`-kat-plan`)
 
 `-kat-plan <crypto-regression plan>` executes the plan's official OpenSSL
@@ -62,6 +88,9 @@ Fields:
   fail-closed EP11 availability decision.
 - `kat[]`: per-parameter-set vector decision, fixture identity and hash, counts,
   and the reason when a claim was ignored or failed.
+- `hardware`: CPACF facility ladder, kernel crypto dispatch election, and the
+  per-layer `hardware_bound` / `software_only` / `unavailable` verdicts for the
+  measured classical primitives and the six PQC parameter sets.
 
 Run it on the target with:
 

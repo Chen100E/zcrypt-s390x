@@ -54,6 +54,9 @@ type Inventory struct {
 	// KAT records what happened to each provider vector claim: promoted,
 	// failed, or ignored because it was not provider-bound evidence.
 	KAT []KATBinding `json:"kat,omitempty"`
+	// Hardware separates silicon-bound primitives from software-only ones, so a
+	// kat_pass on ML-KEM/ML-DSA is never read as PQC hardware support.
+	Hardware *HardwareEvidence `json:"hardware,omitempty"`
 }
 
 func Normalize(provider, version string, active bool, kind string, lines string) []Algorithm {

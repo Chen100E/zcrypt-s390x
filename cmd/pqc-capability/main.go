@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Chen100E/zcrypt-s390x/pkg/cpacf"
 	"github.com/Chen100E/zcrypt-s390x/pkg/pqc"
 	"github.com/Chen100E/zcrypt-s390x/pkg/regression"
 )
@@ -69,6 +70,10 @@ func main() {
 		}
 	}
 	hardware := pqc.CollectPKCS11EP11(context.Background())
+	// Hardware binding is measured, not asserted: the CPACF facility ladder comes
+	// from /proc/cpuinfo "facilities" and each verdict comes from the driver the
+	// kernel actually elected in /proc/crypto.
+	hwEvidence := pqc.BuildHardwareEvidence(cpacf.Detect(), cpacf.DetectKernelCrypto())
 	inv := pqc.Inventory{
 		SchemaVersion: "pqc-capability/v1",
 		Host:          run("hostname"),
@@ -83,6 +88,7 @@ func main() {
 		EP11:      &hardware.EP11,
 		Usability: usability,
 		KAT:       kat,
+		Hardware:  &hwEvidence,
 	}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")

@@ -244,6 +244,9 @@ func TestHardwareAlgorithmsRestriction(t *testing.T) {
 	}
 	want := map[string]bool{
 		"aes": true, "gcm(aes)": true, "ghash": true, "sha256": true,
+		// crc32c is in InterestingAlgorithms because the frame codec uses it;
+		// /proc/crypto registers the algorithm under that name.
+		"crc32c": true,
 	}
 	for _, a := range restricted {
 		if !want[a.Name] {

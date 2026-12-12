@@ -40,8 +40,15 @@ commit. The queue moves forward only; missed days are never backfilled.
 7. [ ] Evaluate a real upstream provider or PKCS#11 compatibility contribution
    only after reading its contribution policy, DCO, test matrix, architecture
    rules, and packaging workflow.
-8. [ ] Add auditable CPACF/MSA evidence tables from `facilities`, `/proc/crypto`,
+8. [x] Add auditable CPACF/MSA evidence tables from `facilities`, `/proc/crypto`,
    and verified hardware-driver selection; include software-baseline controls.
+   Shipped as the inventory `hardware` section: the verdict for each measured
+   primitive comes from the driver the kernel elected, not from a driver merely
+   existing, and the six ML-KEM/ML-DSA sets are reported `software_only` with a
+   stated reason. Baseline control via `OPENSSL_s390xcap=stfle:0:0:0:0`
+   measured 91.4x at 16 KiB on AES-256-GCM. Fixing this also corrected the
+   interesting-algorithm list, which had named the CRC driver (`crc32-vx`)
+   instead of the kernel algorithm (`crc32c`).
 9. [ ] Add AF_ALG/provider compatibility and negative downgrade integration tests
    for the classical fallback boundary.
 10. [x] Produce a native s390x build/test/resource matrix covering pinned
@@ -73,6 +80,14 @@ commit. The queue moves forward only; missed days are never backfilled.
 - [x] Bind provider matrix inputs to SHA-256 checksums and reject dirty git trees and symlinked input files. Preserve raw streams only as hashes; stored evidence is redacted.
 - [x] Bind official vector execution into the capability inventory (`-kat-plan`). Coverage is derived from the checksum-pinned fixture text, a parameter set reaches `kat_pass` only when the vectors ran on the provider under test and the set was already `usable`, and any non-provider backend (CIRCL software ACVP) is `kat_ignored`. ci17 evidence: 6/6 `kat_pass` on isolated OpenSSL 3.5.10; system 3.0.2 promotes nothing even though the same vectors executed.
 - [ ] Resource evidence is still insufficient by itself for 12 GB RAM or 150 GB disk. The current one/two-worker native provider runs are bounded measurements on 2 vCPU/4 GB; capacity claims remain a measured plan, not a conclusion.
+
+## Hardware-binding evidence (2026-12-12)
+
+- [x] Surface hardware binding as a first-class inventory section with its own vocabulary, so a provider/vector result is never read as silicon support: `hardware.classical[]` (verdict from the `/proc/crypto` driver election, with priority and alternatives), `hardware.pqc[]` (always `software_only`, with the CPACF instruction-set reason), and `hardware.cpacf` (MSA ladder from the `facilities` line).
+- [x] ci17 measurement: MSA-12 facilities, 30/47 kernel algorithms hardware-dispatched, 14 classical layers `hardware_bound` (13 CPACF + `crc32c` on the vector facility), 6/6 PQC parameter sets `software_only`, 0 promoted.
+- [x] Software-baseline control with `OPENSSL_s390xcap=stfle:0:0:0:0`: AES-256-GCM 12,656,573 kB/s vs 138,537 kB/s at 16 KiB blocks (91.4x), same 18.00 s wall, 7.3 MiB peak RSS. Recorded in `docs/evidence/native-provider/hardware-binding-openssl-3.5.10.json` and the baseline-control files under the workload tree.
+- [x] Fixed the interesting-algorithm list to name the kernel algorithm `crc32c` rather than its driver `crc32-vx`, which had produced a phantom `unavailable` layer.
+- [ ] This section does not change the capacity picture: the full inventory run costs 0.25-2 s wall and ~6.6 MiB peak RSS. 4 vCPU / 12 GB / 150 GB remain unproven.
 
 ## 2026-12-25 application-readiness deadline
 

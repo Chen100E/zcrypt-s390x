@@ -64,7 +64,9 @@ var InterestingAlgorithms = []string{
 	"sha3-512",
 	"ghash",
 	"des3_ede",
-	"crc32-vx",
+	// /proc/crypto registers the algorithm as crc32c; crc32c-vx is its driver
+	// name. Listing the driver here would report a phantom unavailable layer.
+	"crc32c",
 }
 
 // DetectKernelCrypto parses /proc/crypto.

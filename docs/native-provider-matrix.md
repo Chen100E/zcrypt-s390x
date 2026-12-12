@@ -108,6 +108,58 @@ worker, peak RSS 13 MiB. It is reported because it was measured, not as a
 capacity argument — if anything it shows this path is far from the requested
 12 GB.
 
+## Hardware binding: a `kat_pass` here is software execution
+
+A vector-bound state answers "does this host compute the standard answer". It
+does not answer "does this host do it in silicon", and on this host the honest
+answer is no: z/Architecture defines no ML-KEM or ML-DSA instruction, so CPACF
+cannot accelerate these parameter sets. The inventory therefore carries a
+separate `hardware` section with its own vocabulary (`hardware_bound`,
+`software_only`, `unavailable`), and a PQC state can never be read as hardware
+support. Measured on ci17 with the isolated OpenSSL 3.5.10 build
+(`docs/evidence/native-provider/hardware-binding-openssl-3.5.10.json`):
+
+- CPACF facilities: `max_msa_level=12`, `has_aes=true`, `has_aes_gcm=true`,
+  `has_ghash=true`, `has_ecc=true`, `has_sha3=false`. The SHA-3 flag is false
+  because MSA-6 owns no STFLE bit and this inventory run does not execute the
+  CPACF Query refinement; the kernel dispatch table nevertheless reports
+  `sha3-256-s390` at priority 300. Both facts are published rather than
+  collapsed, which is the reason the section carries two independent sources.
+- Kernel dispatch: 30 of 47 registered algorithms use a hardware driver.
+  Classical layers: 14 `hardware_bound`, 0 `software_only`, 0 `unavailable`.
+  Thirteen are CPACF (`aes-s390`, `ctr-aes-s390` 402, `gcm-aes-s390` 900,
+  `sha256-s390`, `sha3-256-s390`, `ghash-s390`, `des3_ede-s390`, ...) and one is
+  the vector facility (`crc32c-vx`). The verdict comes from the driver the
+  kernel actually elected, with its priority and every registered alternative
+  recorded, so an auditor can re-read `/proc/crypto` and reach the same result.
+- PQC layers: 0 `hardware_bound`, 6 `software_only`, 0 `unavailable`. Every
+  ML-KEM/ML-DSA entry states the reason: CPACF implements AES, SHA-2/SHA-3,
+  GHASH, PRNO and ECC (KDSA) only. No combination of AES/SHA/ECC facility
+  evidence promotes a PQC set.
+
+Software-baseline control for the claim that the classical path is really in
+hardware. Same binary, same isolated prefix, only the STFLE facility mask
+differs (`openssl speed -evp aes-256-gcm -seconds 3`):
+
+| Configuration | 16 KiB blocks | 16-byte blocks | Wall | Peak RSS |
+| --- | ---: | ---: | ---: | ---: |
+| CPACF enabled | 12,656,573 kB/s | 80,657 kB/s | 18.00 s | 7,304 KiB |
+| `OPENSSL_s390xcap=stfle:0:0:0:0` | 138,537 kB/s | 33,335 kB/s | 18.00 s | 7,332 KiB |
+
+That is a 91.4x difference at 16 KiB, so the "hardware engaged" claim is
+falsifiable and was falsified in the negative direction as a control. The
+short-block column shows only 2.4x, which is the expected per-call overhead
+floor and not a hardware claim. The measurement was taken with the pre-existing
+orphan `probe4` process still occupying about one of the two vCPUs (see
+"Fair resource comparison"); contention of that kind can only inflate the
+software baseline, so it does not weaken the direction of the ratio.
+
+One correctness defect was found and fixed while building this section: the
+interesting-algorithm list named the CRC driver (`crc32-vx`) instead of the
+kernel algorithm (`crc32c`), which reported a phantom `unavailable` layer for a
+primitive the host actually accelerates. The list now uses the algorithm name
+and `crc32c` is correctly reported as `hardware_bound` on the vector facility.
+
 ## Fair resource comparison
 
 The two matrix runs used the same warmed OpenSSL build and input files. worker=1 and worker=2 were both bounded by the same 600-second plan deadline. The runner reports max concurrency 1 and 2 respectively; outer `/usr/bin/time -v` records are in the workload evidence logs. This is not a 4-worker result and does not justify pretending that a 2-vCPU host has 4-vCPU capacity. The separate OpenSSL cold build is recorded in the build timing file.
@@ -132,6 +184,7 @@ The script applies `LD_LIBRARY_PATH`, `OPENSSL_MODULES`, and `OPENSSL_CONF` only
 - `docs/evidence/native-provider/usability-openssl-3.5.10.json`
 - `docs/evidence/native-provider/kat-binding-openssl-3.5.10.json`
 - `docs/evidence/native-provider/kat-binding-system-openssl-3.0.2.json`
+- `docs/evidence/native-provider/hardware-binding-openssl-3.5.10.json`
 - `docs/evidence/native-provider/openssl-negative-tests.json`
 - `docs/evidence/native-provider/plans-provider-w1.json`
 - `docs/evidence/native-provider/plans-provider-w2.json`

@@ -1,3 +1,4 @@
+d43e794df22325605e8aa215faae01943cc5a072fb35b136a05cce60533c3af7  ./hardware-binding-openssl-3.5.10.json
 dc48b682220de29144b3ed4615e26be5a7859b4ed7aea85375ead13858490ed2  ./kat-binding-openssl-3.5.10.json
 18217b9ab2f17b3285b8d873d6faf54f7704cf818fddf1512fec9ab333322982  ./kat-binding-system-openssl-3.0.2.json
 40cd45dd131a6e4bde2a4e474bbea958d87fe69c2052d7fe02d42dc3c799099f  ./native-openssl-3.5.10.json
