@@ -128,3 +128,28 @@ visibility, and do not claim IBM approval.
 - [x] Kept all builds isolated from system OpenSSL, libcrypto, and `/etc/ssl`; current native-openssl workload tree is ~3.21 GB with >8 GiB free disk remaining. No services/probe4 were changed; build concurrency remained one.
 - [ ] Capacity evidence still does not prove a 4 vCPU / 12 GiB / 150 GB allocation. The one-worker OpenSSL builds and provider runs are real evidence, not a request-size proof; collect representative core CI workloads and longitudinal retained-run growth without padding or artificial load.
 - [ ] Root `go test ./... -count=1` passes on the recorded HEAD, but `./scripts/check-regression.sh --strict` currently fails four existing baseline performance metrics beyond the unchanged 20% threshold. Preserve and investigate; do not alter threshold or claim all gates green.
+
+## PKCS#11 Soft token checkpoint (2026-12-13)
+
+- [x] Built openCryptoki v3.27.0 (tarball SHA-256 pinned) in a private prefix
+  on ci17 against the isolated OpenSSL 3.5.10 build; ICA/EP11 tokens
+  auto-disabled because libica headers are absent (host capability fact).
+- [x] Real mechanism enumeration via `pkcsconf` on the live Soft token:
+  `enumerated_list`, 175 mechanisms, **20 PQC mechanisms** (PKCS#11 v3.2
+  CKM_ML_KEM/ML_DSA sets, hash-ML-DSA set, IBM vendor sets), `slot_count: 1`.
+- [x] Usable-layer probe through the token: `p11sak` generated real ML-KEM-768,
+  ML-DSA-65 and ML-DSA-44 key pairs. This is software-token evidence for the
+  migration decision (Soft token ML-KEM/ML-DSA requires OpenSSL 3.5+), not
+  CCA/EP11/hardware evidence.
+- [x] Fixed a real parser defect found only by this live run: `parseSlotCount`
+  expected `Slot #N` for `pkcsconf -t` but the output is `Token #N Info:`;
+  the new `TestParseSlotCountPKCSConfTokenFormat` (TDD RED first) now pins the
+  pkcsconf branch. Evidence recordings: `pkg/pqc/testdata/ci17-pkcs11-ep11-2026-12-13.json`,
+  `docs/evidence/native-provider/pkcs11-softtoken-enumeration-20261213.json`,
+  `docs/evidence/native-provider/pkcs11-usable-probe-p11sak-20261213.txt`.
+- [ ] EP11 token layer and CCA token layer remain `unavailable` on this guest
+  (no assigned CEX card); the token-level migration preflight is complete only
+  for the Soft path.
+- [ ] 4 vCPU / 12 GB / 150 GB remains unproven: the Soft-token build (2:46
+  wall, 139 MB peak RSS) and enumeration runs are real usage but far below
+  the requested allocation; no capacity work was added.

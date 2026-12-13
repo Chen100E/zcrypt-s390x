@@ -257,3 +257,22 @@ OpenSSL's own `make -j1 test TESTS="test_ml_kem_codecs test_ml_dsa"` also return
 The three-version reproduction script was run at `20261212T211524Z`; the pinned 3.5.10, 4.0.4, and 4.1.1 runner reports all passed `crypto-matrix verify` (see their `openssl-*-repro-20261212T211524Z/` directories). The same run repeated the negative probe and removed its temporary material.
 
 A separate reproducible native behavior probe (`scripts/reproduce-native-pqc-negative.py`) created ephemeral keys/material, checked valid controls, mutated ML-DSA signature rejection, ML-KEM valid encapsulation/decapsulation, FO implicit rejection of a same-length modified ciphertext (successful decapsulation with a different secret), and rejection of a truncated ciphertext and truncated public-key DER. All assertions passed; generated private keys/shared secrets and raw output were deleted, retaining only statuses and output hashes in `openssl-4.1.1-native-negative.json`. This is functional negative-path evidence, not a KAT. The shared-secret comparison is used only inside the temporary directory and no secret value or hash is recorded.
+
+## PKCS#11 Soft token layer (2026-12-13)
+
+The token layer of the six-state vocabulary now has real producers on this
+guest. openCryptoki v3.27.0 was built from its pinned tarball in a private
+prefix against the isolated OpenSSL 3.5.10 build; `pkcsconf` enumerated the
+live Soft token (`enumerated_list`, 175 mechanisms, 20 PQC mechanisms,
+`slot_count: 1`), and `p11sak` generated real ML-KEM-768 / ML-DSA-65 /
+ML-DSA-44 key pairs through it. Details and interpretation live in
+`docs/pkcs11-ep11-evidence.md` ("Soft token real enumeration"); raw evidence:
+
+- `docs/evidence/native-provider/pkcs11-softtoken-enumeration-20261213.json`
+- `docs/evidence/native-provider/pkcs11-usable-probe-p11sak-20261213.txt`
+- `pkg/pqc/testdata/ci17-pkcs11-ep11-2026-12-13.json`
+
+Layer mapping: mechanisms are **advertised** by the token; the keygen runs are
+**usable** evidence for the Soft path with OpenSSL 3.5.10; the token is
+software, so these results are **not** `hardware_bound`, and the CCA/EP11
+paths stay **unavailable** on this guest (no assigned CEX card).

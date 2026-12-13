@@ -1,0 +1,28 @@
+captured_at: 2026-12-13T08:22:30Z
+host: linuxone arch: s390x
+opencryptoki: 3.27.0 (source tarball v3.27.0, SHA256 425611e6b031c7a81fc72f82187498de827af708bbc0c8e2d31e52ca566871c6)
+openssl_dependency: 3.5.10 (native build at /root/ci17-crypto-workloads/native-openssl/src/openssl-3.5.10)
+token: slot 3, label preflight-ci17, model Soft (IBM), firmware 3.5
+
+## usable-layer probe: ML-KEM-768 keygen via token
+Successfully generated a ML-KEM key pair with labels "usable-probe-mlkem768:pub":"usable-probe-mlkem768:prv".
+
+## usable-layer probe: ML-DSA-65 keygen via token
+Successfully generated a ML-DSA key pair with labels "usable-probe-mldsa65:pub":"usable-probe-mldsa65:prv".
+
+## usable-layer probe: ML-DSA-44 keygen via token
+Successfully generated a ML-DSA key pair with labels "usable-probe-mldsa44:pub":"usable-probe-mldsa44:prv".
+
+## token object inventory (ML keys)
+| 1 1 1 1 1 0 - - - - - - - - 1 1 1 0 - - 0 - 0 0 1 |         private ML-KEM | "usable-probe-mlkem768:prv"
+| 1 1 1 1 1 0 - - 1 1 - - - - 1 1 1 0 - - 0 - - 0 1 |         private ML-DSA | "usable-probe-mldsa65:prv"
+| 1 1 1 1 1 0 - - 1 1 - - - - 1 1 1 0 - - 0 - - 0 1 |         private ML-DSA | "usable-probe-mldsa44:prv"
+| 1 1 1 1 1 0 - - - - - - - - 1 1 1 0 - - 0 - 0 0 1 |         private ML-KEM | "usable-probe-mlkem768:prv"
+| 1 1 1 1 1 0 - - 1 1 - - - - 1 1 1 0 - - 0 - - 0 1 |         private ML-DSA | "usable-probe-mldsa65:prv"
+| 1 1 1 1 1 0 - - 1 1 - - - - 1 1 1 0 - - 0 - - 0 1 |         private ML-DSA | "usable-probe-mldsa44:prv"
+| 0 1 1 1 1 0 - - - - - - - - - - - - 0 - - 0 - - - |          public ML-KEM | "usable-probe-mlkem768:pub"
+| 0 1 1 1 1 0 - - - - 1 1 - - - - - - 0 - - - - - - |          public ML-DSA | "usable-probe-mldsa65:pub"
+| 0 1 1 1 1 0 - - - - 1 1 - - - - - - 0 - - - - - - |          public ML-DSA | "usable-probe-mldsa44:pub"
+| 0 1 1 1 1 0 - - - - - - - - - - - - 0 - - 0 - - - |          public ML-KEM | "usable-probe-mlkem768:pub"
+| 0 1 1 1 1 0 - - - - 1 1 - - - - - - 0 - - - - - - |          public ML-DSA | "usable-probe-mldsa65:pub"
+| 0 1 1 1 1 0 - - - - 1 1 - - - - - - 0 - - - - - - |          public ML-DSA | "usable-probe-mldsa44:pub"
