@@ -67,6 +67,15 @@ func TestParseSlotCount(t *testing.T) {
 	}
 }
 
+func TestParseSlotCountPKCSConfTokenFormat(t *testing.T) {
+	// pkcsconf -t prints one "Token #N Info:" block per token; the pkcsconf
+	// branch must count those blocks instead of expecting "Slot #N".
+	out := "Token #0 Info:\n\tDescription: Linux\nToken #3 Info:\n\tLabel: softtok\n"
+	if got := parseSlotCount("pkcsconf -t", out); got != 2 {
+		t.Fatalf("pkcsconf slot count = %d, want 2", got)
+	}
+}
+
 func TestRequirePKCS11PQCFailClosed(t *testing.T) {
 	for _, cap := range []PKCS11Capability{
 		{EnumerationState: NotEnumerated, UnavailableReason: "tool unavailable"},

@@ -218,7 +218,8 @@ func parseSlotCount(command, output string) int {
 	if strings.HasPrefix(command, "p11tool") {
 		prefix = "Token "
 	} else if strings.HasPrefix(command, "pkcsconf") {
-		prefix = "Slot #"
+		// pkcsconf -t lists tokens as "Token #N Info:" blocks.
+		prefix = "Token #"
 	}
 	count := 0
 	for _, line := range strings.Split(output, "\n") {
