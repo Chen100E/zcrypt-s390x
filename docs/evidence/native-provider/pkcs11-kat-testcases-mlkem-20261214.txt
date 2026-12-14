@@ -1,0 +1,226 @@
+Using slot #3...
+
+With option: no_init: 0
+------
+* TESTCASE run_GenerateMLKEMKeyPairKEM BEGIN Starting ML-KEM generate key pair with ML_KEM_512.
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 280us) Generate ML-KEM key pair with ML_KEM_512  passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 658us) Encapsulate & Decapsulate (KEM) with ML_KEM_512 (index 0) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 750us) Encapsulate & Decapsulate (KEM) with ML_KEM_512 (index 1) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 840us) Encapsulate & Decapsulate (KEM) with ML_KEM_512 (index 2) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 1239us) Encapsulate & Decapsulate (KEM) with ML_KEM_512 (index 3) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 1334us) Encapsulate & Decapsulate (KEM) with ML_KEM_512 (index 4) passed.
+
+------
+* TESTCASE run_GenerateMLKEMKeyPairKEM BEGIN Starting ML-KEM generate key pair with ML_KEM_768.
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 66us) Generate ML-KEM key pair with ML_KEM_768  passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 313us) Encapsulate & Decapsulate (KEM) with ML_KEM_768 (index 0) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 427us) Encapsulate & Decapsulate (KEM) with ML_KEM_768 (index 1) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 569us) Encapsulate & Decapsulate (KEM) with ML_KEM_768 (index 2) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 688us) Encapsulate & Decapsulate (KEM) with ML_KEM_768 (index 3) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 804us) Encapsulate & Decapsulate (KEM) with ML_KEM_768 (index 4) passed.
+
+------
+* TESTCASE run_GenerateMLKEMKeyPairKEM BEGIN Starting ML-KEM generate key pair with ML_KEM_1024.
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 82us) Generate ML-KEM key pair with ML_KEM_1024  passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 396us) Encapsulate & Decapsulate (KEM) with ML_KEM_1024 (index 0) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 530us) Encapsulate & Decapsulate (KEM) with ML_KEM_1024 (index 1) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 661us) Encapsulate & Decapsulate (KEM) with ML_KEM_1024 (index 2) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 825us) Encapsulate & Decapsulate (KEM) with ML_KEM_1024 (index 3) passed.
+
+* TESTCASE run_GenerateMLKEMKeyPairKEM PASS (elapsed time 0s 962us) Encapsulate & Decapsulate (KEM) with ML_KEM_1024 (index 4) passed.
+
+------
+* TESTCASE run_ImportMLKEMKeyPairSignVerify BEGIN Starting ML-KEM import key pair, ML-KEM 512 (priv only) index=0
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 340us) *Import ML-KEM private key (ML-KEM 512 (priv only)) index=0 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 427us) *Import ML-KEM public key (ML-KEM 512 (priv only)) index=0 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 636us) *Encapsulate & Decapsulate (KEM), i=0 passed.
+
+------
+* TESTCASE run_ImportMLKEMKeyPairSignVerify BEGIN Starting ML-KEM import key pair, ML-KEM 512 (seed only) index=1
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 191us) *Import ML-KEM private key (ML-KEM 512 (seed only)) index=1 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 268us) *Import ML-KEM public key (ML-KEM 512 (seed only)) index=1 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 460us) *Encapsulate & Decapsulate (KEM), i=1 passed.
+
+------
+* TESTCASE run_ImportMLKEMKeyPairSignVerify BEGIN Starting ML-KEM import key pair, ML-KEM 512 (seed and priv) index=2
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 159us) *Import ML-KEM private key (ML-KEM 512 (seed and priv)) index=2 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 239us) *Import ML-KEM public key (ML-KEM 512 (seed and priv)) index=2 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 443us) *Encapsulate & Decapsulate (KEM), i=2 passed.
+
+------
+* TESTCASE run_ImportMLKEMKeyPairSignVerify BEGIN Starting ML-KEM import key pair, ML-KEM 786 (priv only) index=3
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 205us) *Import ML-KEM private key (ML-KEM 786 (priv only)) index=3 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 283us) *Import ML-KEM public key (ML-KEM 786 (priv only)) index=3 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 517us) *Encapsulate & Decapsulate (KEM), i=3 passed.
+
+------
+* TESTCASE run_ImportMLKEMKeyPairSignVerify BEGIN Starting ML-KEM import key pair, ML-KEM 768 (seed only) index=4
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 395us) *Import ML-KEM private key (ML-KEM 768 (seed only)) index=4 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 479us) *Import ML-KEM public key (ML-KEM 768 (seed only)) index=4 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 760us) *Encapsulate & Decapsulate (KEM), i=4 passed.
+
+------
+* TESTCASE run_ImportMLKEMKeyPairSignVerify BEGIN Starting ML-KEM import key pair, ML-KEM 768 (priv and seed) index=5
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 201us) *Import ML-KEM private key (ML-KEM 768 (priv and seed)) index=5 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 296us) *Import ML-KEM public key (ML-KEM 768 (priv and seed)) index=5 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 548us) *Encapsulate & Decapsulate (KEM), i=5 passed.
+
+------
+* TESTCASE run_ImportMLKEMKeyPairSignVerify BEGIN Starting ML-KEM import key pair, ML-KEM 1024 (priv only) index=6
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 226us) *Import ML-KEM private key (ML-KEM 1024 (priv only)) index=6 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 305us) *Import ML-KEM public key (ML-KEM 1024 (priv only)) index=6 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 602us) *Encapsulate & Decapsulate (KEM), i=6 passed.
+
+------
+* TESTCASE run_ImportMLKEMKeyPairSignVerify BEGIN Starting ML-KEM import key pair, ML-KEM 1024 (seed only) index=7
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 294us) *Import ML-KEM private key (ML-KEM 1024 (seed only)) index=7 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 376us) *Import ML-KEM public key (ML-KEM 1024 (seed only)) index=7 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 693us) *Encapsulate & Decapsulate (KEM), i=7 passed.
+
+------
+* TESTCASE run_ImportMLKEMKeyPairSignVerify BEGIN Starting ML-KEM import key pair, ML-KEM 1024 (priv and seed) index=8
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 322us) *Import ML-KEM private key (ML-KEM 1024 (priv and seed)) index=8 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 408us) *Import ML-KEM public key (ML-KEM 1024 (priv and seed)) index=8 passed.
+
+* TESTCASE run_ImportMLKEMKeyPairSignVerify PASS (elapsed time 0s 748us) *Encapsulate & Decapsulate (KEM), i=8 passed.
+
+------
+* TESTCASE run_TransferMLKEMKeyPairSignVerify BEGIN Starting ML-KEM transfer key pair, ML-KEM 512 (priv only) index=0.
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 310us) *Import I ML-KEM private key (ML-KEM 512 (priv only)) index=0 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 391us) *Import ML-KEM public key (ML-KEM 512 (priv only)) index=0 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 441us) *Wrap ML-KEM private key (ML-KEM 512 (priv only)) index=0 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 708us) *Unwrap ML-KEM private key (ML-KEM 512 (priv only)) index=0 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 921us) *Encapsulate & Decapsulate (KEM), i=0 passed.
+
+------
+* TESTCASE run_TransferMLKEMKeyPairSignVerify BEGIN Starting ML-KEM transfer key pair, ML-KEM 512 (seed only) index=1.
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 227us) *Import I ML-KEM private key (ML-KEM 512 (seed only)) index=1 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 315us) *Import ML-KEM public key (ML-KEM 512 (seed only)) index=1 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 334us) *Wrap ML-KEM private key (ML-KEM 512 (seed only)) index=1 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 629us) *Unwrap ML-KEM private key (ML-KEM 512 (seed only)) index=1 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 822us) *Encapsulate & Decapsulate (KEM), i=1 passed.
+
+------
+* TESTCASE run_TransferMLKEMKeyPairSignVerify BEGIN Starting ML-KEM transfer key pair, ML-KEM 512 (seed and priv) index=2.
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 175us) *Import I ML-KEM private key (ML-KEM 512 (seed and priv)) index=2 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 249us) *Import ML-KEM public key (ML-KEM 512 (seed and priv)) index=2 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 266us) *Wrap ML-KEM private key (ML-KEM 512 (seed and priv)) index=2 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 533us) *Unwrap ML-KEM private key (ML-KEM 512 (seed and priv)) index=2 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 717us) *Encapsulate & Decapsulate (KEM), i=2 passed.
+
+------
+* TESTCASE run_TransferMLKEMKeyPairSignVerify BEGIN Starting ML-KEM transfer key pair, ML-KEM 786 (priv only) index=3.
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 195us) *Import I ML-KEM private key (ML-KEM 786 (priv only)) index=3 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 270us) *Import ML-KEM public key (ML-KEM 786 (priv only)) index=3 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 289us) *Wrap ML-KEM private key (ML-KEM 786 (priv only)) index=3 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 625us) *Unwrap ML-KEM private key (ML-KEM 786 (priv only)) index=3 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 847us) *Encapsulate & Decapsulate (KEM), i=3 passed.
+
+------
+* TESTCASE run_TransferMLKEMKeyPairSignVerify BEGIN Starting ML-KEM transfer key pair, ML-KEM 768 (seed only) index=4.
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 235us) *Import I ML-KEM private key (ML-KEM 768 (seed only)) index=4 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 324us) *Import ML-KEM public key (ML-KEM 768 (seed only)) index=4 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 342us) *Wrap ML-KEM private key (ML-KEM 768 (seed only)) index=4 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 688us) *Unwrap ML-KEM private key (ML-KEM 768 (seed only)) index=4 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 939us) *Encapsulate & Decapsulate (KEM), i=4 passed.
+
+------
+* TESTCASE run_TransferMLKEMKeyPairSignVerify BEGIN Starting ML-KEM transfer key pair, ML-KEM 768 (priv and seed) index=5.
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 222us) *Import I ML-KEM private key (ML-KEM 768 (priv and seed)) index=5 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 301us) *Import ML-KEM public key (ML-KEM 768 (priv and seed)) index=5 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 321us) *Wrap ML-KEM private key (ML-KEM 768 (priv and seed)) index=5 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 673us) *Unwrap ML-KEM private key (ML-KEM 768 (priv and seed)) index=5 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 1048us) *Encapsulate & Decapsulate (KEM), i=5 passed.
+
+------
+* TESTCASE run_TransferMLKEMKeyPairSignVerify BEGIN Starting ML-KEM transfer key pair, ML-KEM 1024 (priv only) index=6.
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 248us) *Import I ML-KEM private key (ML-KEM 1024 (priv only)) index=6 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 333us) *Import ML-KEM public key (ML-KEM 1024 (priv only)) index=6 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 353us) *Wrap ML-KEM private key (ML-KEM 1024 (priv only)) index=6 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 822us) *Unwrap ML-KEM private key (ML-KEM 1024 (priv only)) index=6 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 1120us) *Encapsulate & Decapsulate (KEM), i=6 passed.
+
+------
+* TESTCASE run_TransferMLKEMKeyPairSignVerify BEGIN Starting ML-KEM transfer key pair, ML-KEM 1024 (seed only) index=7.
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 284us) *Import I ML-KEM private key (ML-KEM 1024 (seed only)) index=7 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 368us) *Import ML-KEM public key (ML-KEM 1024 (seed only)) index=7 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 390us) *Wrap ML-KEM private key (ML-KEM 1024 (seed only)) index=7 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 805us) *Unwrap ML-KEM private key (ML-KEM 1024 (seed only)) index=7 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 1119us) *Encapsulate & Decapsulate (KEM), i=7 passed.
+
+------
+* TESTCASE run_TransferMLKEMKeyPairSignVerify BEGIN Starting ML-KEM transfer key pair, ML-KEM 1024 (priv and seed) index=8.
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 256us) *Import I ML-KEM private key (ML-KEM 1024 (priv and seed)) index=8 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 332us) *Import ML-KEM public key (ML-KEM 1024 (priv and seed)) index=8 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 354us) *Wrap ML-KEM private key (ML-KEM 1024 (priv and seed)) index=8 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 759us) *Unwrap ML-KEM private key (ML-KEM 1024 (priv and seed)) index=8 passed.
+
+* TESTCASE run_TransferMLKEMKeyPairSignVerify PASS (elapsed time 0s 1070us) *Encapsulate & Decapsulate (KEM), i=8 passed.
+
+Total=90, Ran=90, Passed=90, Failed=0, Skipped=0, Errors=0 (total elapsed time 0s 503142us)

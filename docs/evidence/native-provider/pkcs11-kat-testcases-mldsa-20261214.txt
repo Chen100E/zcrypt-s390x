@@ -1,0 +1,412 @@
+Using slot #3...
+
+With option: no_init: 0
+------
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify BEGIN Starting ML-DSA generate key pair.
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 161004us) Generate ML-DSA key pair with ML_DSA_44 passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 162242us) *Sign & verify with ML_DSA_44 j=0 CKM_ML_DSA empty message passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 164771us) *Sign & verify with ML_DSA_44 j=1 CKM_ML_DSA 1 byte message passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 166869us) *Sign & verify with ML_DSA_44 j=2 CKM_ML_DSA 32 bytes message passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 167933us) *Sign & verify with ML_DSA_44 j=3 CKM_ML_DSA 59 bytes message passed.
+
+* TESTCASE chech_for_skip SKIP Multi-part sign/verify with CKM_ML_DSA is not supported by slot 3
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 167959us) *Sign & verify with ML_DSA_44 j=4 CKM_ML_DSA 100 bytes message (multi-part) passed.
+
+* TESTCASE chech_for_skip SKIP Multi-part sign/verify with CKM_ML_DSA is not supported by slot 3
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 167972us) *Sign & verify with ML_DSA_44 j=5 CKM_ML_DSA 3000 bytes message  (multi-part) passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 169218us) *Sign & verify with ML_DSA_44 j=6 CKM_ML_DSA no context, hedge=preferred passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 170035us) *Sign & verify with ML_DSA_44 j=7 CKM_ML_DSA no context, hedge=required passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 171117us) *Sign & verify with ML_DSA_44 j=8 CKM_ML_DSA no context, hedge=deterministic passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 172377us) *Sign & verify with ML_DSA_44 j=9 CKM_ML_DSA with context, hedge=preferred passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 173629us) *Sign & verify with ML_DSA_44 j=10 CKM_HASH_ML_DSA 64 bytes prehashed message (SHA512) passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 174447us) *Sign & verify with ML_DSA_44 j=11 CKM_HASH_ML_DSA 32 bytes prehashed message (SHA3-256) with context passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 176134us) *Sign & verify with ML_DSA_44 j=12 CKM_HASH_ML_DSA_SHA224 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 176956us) *Sign & verify with ML_DSA_44 j=13 CKM_HASH_ML_DSA_SHA265 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 178206us) *Sign & verify with ML_DSA_44 j=14 CKM_HASH_ML_DSA_SHA384 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 179664us) *Sign & verify with ML_DSA_44 j=15 CKM_HASH_ML_DSA_SHA512 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 180706us) *Sign & verify with ML_DSA_44 j=16 CKM_HASH_ML_DSA_SHA3_224 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 181951us) *Sign & verify with ML_DSA_44 j=17 CKM_HASH_ML_DSA_SHA3_256 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 183832us) *Sign & verify with ML_DSA_44 j=18 CKM_HASH_ML_DSA_SHA3_384 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 184646us) *Sign & verify with ML_DSA_44 j=19 CKM_HASH_ML_DSA_SHA3_512 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 186137us) *Sign & verify with ML_DSA_44 j=20 CKM_HASH_ML_DSA_SHAKE128 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 188675us) *Sign & verify with ML_DSA_44 j=21 CKM_HASH_ML_DSA_SHAKE256 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 190394us) *Sign & verify with ML_DSA_44 j=22 CKM_HASH_ML_DSA_SHA224 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 192286us) *Sign & verify with ML_DSA_44 j=23 CKM_HASH_ML_DSA_SHA265 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 193527us) *Sign & verify with ML_DSA_44 j=24 CKM_HASH_ML_DSA_SHA384 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 194769us) *Sign & verify with ML_DSA_44 j=25 CKM_HASH_ML_DSA_SHA512 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 196914us) *Sign & verify with ML_DSA_44 j=26 CKM_HASH_ML_DSA_SHA3_224 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 197742us) *Sign & verify with ML_DSA_44 j=27 CKM_HASH_ML_DSA_SHA3_256 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 198556us) *Sign & verify with ML_DSA_44 j=28 CKM_HASH_ML_DSA_SHA3_384 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 199657us) *Sign & verify with ML_DSA_44 j=29 CKM_HASH_ML_DSA_SHA3_512 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 201115us) *Sign & verify with ML_DSA_44 j=30 CKM_HASH_ML_DSA_SHAKE128 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 203432us) *Sign & verify with ML_DSA_44 j=31 CKM_HASH_ML_DSA_SHAKE256 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 203713us) Generate ML-DSA key pair with ML_DSA_65 passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 205171us) *Sign & verify with ML_DSA_65 j=0 CKM_ML_DSA empty message passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 207833us) *Sign & verify with ML_DSA_65 j=1 CKM_ML_DSA 1 byte message passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 210866us) *Sign & verify with ML_DSA_65 j=2 CKM_ML_DSA 32 bytes message passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 213849us) *Sign & verify with ML_DSA_65 j=3 CKM_ML_DSA 59 bytes message passed.
+
+* TESTCASE chech_for_skip SKIP Multi-part sign/verify with CKM_ML_DSA is not supported by slot 3
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 213863us) *Sign & verify with ML_DSA_65 j=4 CKM_ML_DSA 100 bytes message (multi-part) passed.
+
+* TESTCASE chech_for_skip SKIP Multi-part sign/verify with CKM_ML_DSA is not supported by slot 3
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 213876us) *Sign & verify with ML_DSA_65 j=5 CKM_ML_DSA 3000 bytes message  (multi-part) passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 215797us) *Sign & verify with ML_DSA_65 j=6 CKM_ML_DSA no context, hedge=preferred passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 217267us) *Sign & verify with ML_DSA_65 j=7 CKM_ML_DSA no context, hedge=required passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 218734us) *Sign & verify with ML_DSA_65 j=8 CKM_ML_DSA no context, hedge=deterministic passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 220795us) *Sign & verify with ML_DSA_65 j=9 CKM_ML_DSA with context, hedge=preferred passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 222553us) *Sign & verify with ML_DSA_65 j=10 CKM_HASH_ML_DSA 64 bytes prehashed message (SHA512) passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 224012us) *Sign & verify with ML_DSA_65 j=11 CKM_HASH_ML_DSA 32 bytes prehashed message (SHA3-256) with context passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 225174us) *Sign & verify with ML_DSA_65 j=12 CKM_HASH_ML_DSA_SHA224 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 228187us) *Sign & verify with ML_DSA_65 j=13 CKM_HASH_ML_DSA_SHA265 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 229359us) *Sign & verify with ML_DSA_65 j=14 CKM_HASH_ML_DSA_SHA384 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 231186us) *Sign & verify with ML_DSA_65 j=15 CKM_HASH_ML_DSA_SHA512 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 233270us) *Sign & verify with ML_DSA_65 j=16 CKM_HASH_ML_DSA_SHA3_224 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 240768us) *Sign & verify with ML_DSA_65 j=17 CKM_HASH_ML_DSA_SHA3_256 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 242534us) *Sign & verify with ML_DSA_65 j=18 CKM_HASH_ML_DSA_SHA3_384 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 245682us) *Sign & verify with ML_DSA_65 j=19 CKM_HASH_ML_DSA_SHA3_512 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 248355us) *Sign & verify with ML_DSA_65 j=20 CKM_HASH_ML_DSA_SHAKE128 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 249823us) *Sign & verify with ML_DSA_65 j=21 CKM_HASH_ML_DSA_SHAKE256 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 251020us) *Sign & verify with ML_DSA_65 j=22 CKM_HASH_ML_DSA_SHA224 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 256721us) *Sign & verify with ML_DSA_65 j=23 CKM_HASH_ML_DSA_SHA265 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 265338us) *Sign & verify with ML_DSA_65 j=24 CKM_HASH_ML_DSA_SHA384 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 266980us) *Sign & verify with ML_DSA_65 j=25 CKM_HASH_ML_DSA_SHA512 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 268752us) *Sign & verify with ML_DSA_65 j=26 CKM_HASH_ML_DSA_SHA3_224 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 276238us) *Sign & verify with ML_DSA_65 j=27 CKM_HASH_ML_DSA_SHA3_256 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 277409us) *Sign & verify with ML_DSA_65 j=28 CKM_HASH_ML_DSA_SHA3_384 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 279175us) *Sign & verify with ML_DSA_65 j=29 CKM_HASH_ML_DSA_SHA3_512 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 282146us) *Sign & verify with ML_DSA_65 j=30 CKM_HASH_ML_DSA_SHAKE128 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 283634us) *Sign & verify with ML_DSA_65 j=31 CKM_HASH_ML_DSA_SHAKE256 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 284045us) Generate ML-DSA key pair with ML_DSA_87 passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 286116us) *Sign & verify with ML_DSA_87 j=0 CKM_ML_DSA empty message passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 288626us) *Sign & verify with ML_DSA_87 j=1 CKM_ML_DSA 1 byte message passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 292835us) *Sign & verify with ML_DSA_87 j=2 CKM_ML_DSA 32 bytes message passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 294907us) *Sign & verify with ML_DSA_87 j=3 CKM_ML_DSA 59 bytes message passed.
+
+* TESTCASE chech_for_skip SKIP Multi-part sign/verify with CKM_ML_DSA is not supported by slot 3
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 294920us) *Sign & verify with ML_DSA_87 j=4 CKM_ML_DSA 100 bytes message (multi-part) passed.
+
+* TESTCASE chech_for_skip SKIP Multi-part sign/verify with CKM_ML_DSA is not supported by slot 3
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 294976us) *Sign & verify with ML_DSA_87 j=5 CKM_ML_DSA 3000 bytes message  (multi-part) passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 297903us) *Sign & verify with ML_DSA_87 j=6 CKM_ML_DSA no context, hedge=preferred passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 300405us) *Sign & verify with ML_DSA_87 j=7 CKM_ML_DSA no context, hedge=required passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 302480us) *Sign & verify with ML_DSA_87 j=8 CKM_ML_DSA no context, hedge=deterministic passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 308408us) *Sign & verify with ML_DSA_87 j=9 CKM_ML_DSA with context, hedge=preferred passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 310049us) *Sign & verify with ML_DSA_87 j=10 CKM_HASH_ML_DSA 64 bytes prehashed message (SHA512) passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 311694us) *Sign & verify with ML_DSA_87 j=11 CKM_HASH_ML_DSA 32 bytes prehashed message (SHA3-256) with context passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 315097us) *Sign & verify with ML_DSA_87 j=12 CKM_HASH_ML_DSA_SHA224 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 317614us) *Sign & verify with ML_DSA_87 j=13 CKM_HASH_ML_DSA_SHA265 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 320172us) *Sign & verify with ML_DSA_87 j=14 CKM_HASH_ML_DSA_SHA384 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 324515us) *Sign & verify with ML_DSA_87 j=15 CKM_HASH_ML_DSA_SHA512 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 327015us) *Sign & verify with ML_DSA_87 j=16 CKM_HASH_ML_DSA_SHA3_224 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 329099us) *Sign & verify with ML_DSA_87 j=17 CKM_HASH_ML_DSA_SHA3_256 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 332469us) *Sign & verify with ML_DSA_87 j=18 CKM_HASH_ML_DSA_SHA3_384 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 335395us) *Sign & verify with ML_DSA_87 j=19 CKM_HASH_ML_DSA_SHA3_512 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 337469us) *Sign & verify with ML_DSA_87 j=20 CKM_HASH_ML_DSA_SHAKE128 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 339116us) *Sign & verify with ML_DSA_87 j=21 CKM_HASH_ML_DSA_SHAKE256 100 bytes message single passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 341619us) *Sign & verify with ML_DSA_87 j=22 CKM_HASH_ML_DSA_SHA224 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 345063us) *Sign & verify with ML_DSA_87 j=23 CKM_HASH_ML_DSA_SHA265 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 347706us) *Sign & verify with ML_DSA_87 j=24 CKM_HASH_ML_DSA_SHA384 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 349354us) *Sign & verify with ML_DSA_87 j=25 CKM_HASH_ML_DSA_SHA512 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 351429us) *Sign & verify with ML_DSA_87 j=26 CKM_HASH_ML_DSA_SHA3_224 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 355339us) *Sign & verify with ML_DSA_87 j=27 CKM_HASH_ML_DSA_SHA3_256 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 357022us) *Sign & verify with ML_DSA_87 j=28 CKM_HASH_ML_DSA_SHA3_384 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 358668us) *Sign & verify with ML_DSA_87 j=29 CKM_HASH_ML_DSA_SHA3_512 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 360741us) *Sign & verify with ML_DSA_87 j=30 CKM_HASH_ML_DSA_SHAKE128 100 bytes message multi passed.
+
+* TESTCASE run_GenerateMLDSAKeyPairSignVerify PASS (elapsed time 0s 364166us) *Sign & verify with ML_DSA_87 j=31 CKM_HASH_ML_DSA_SHAKE256 100 bytes message multi passed.
+
+------
+* TESTCASE run_ImportMLDSAKeyPairSignVerify BEGIN Starting ML-DSA import key pair, Sign/Verify, ML-DSA 44 (priv only) index=0
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 466us) *Import ML-DSA private key (ML-DSA 44 (priv only)) index=0 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 560us) *Import ML-DSA public key (ML-DSA 44 (priv only)) index=0 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 1815us) *Sign & verify, i=0 passed.
+
+------
+* TESTCASE run_ImportMLDSAKeyPairSignVerify BEGIN Starting ML-DSA import key pair, Sign/Verify, ML-DSA 44 (seed only) index=1
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 258us) *Import ML-DSA private key (ML-DSA 44 (seed only)) index=1 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 339us) *Import ML-DSA public key (ML-DSA 44 (seed only)) index=1 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 1750us) *Sign & verify, i=1 passed.
+
+------
+* TESTCASE run_ImportMLDSAKeyPairSignVerify BEGIN Starting ML-DSA import key pair, Sign/Verify, ML-DSA 44 (seed and priv) index=2
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 316us) *Import ML-DSA private key (ML-DSA 44 (seed and priv)) index=2 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 402us) *Import ML-DSA public key (ML-DSA 44 (seed and priv)) index=2 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 1404us) *Sign & verify, i=2 passed.
+
+------
+* TESTCASE run_ImportMLDSAKeyPairSignVerify BEGIN Starting ML-DSA import key pair, Sign/Verify, ML-DSA 65 (priv only) index=3
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 394us) *Import ML-DSA private key (ML-DSA 65 (priv only)) index=3 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 483us) *Import ML-DSA public key (ML-DSA 65 (priv only)) index=3 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 5507us) *Sign & verify, i=3 passed.
+
+------
+* TESTCASE run_ImportMLDSAKeyPairSignVerify BEGIN Starting ML-DSA import key pair, Sign/Verify, ML-DSA 65 (seed only) index=4
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 399us) *Import ML-DSA private key (ML-DSA 65 (seed only)) index=4 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 496us) *Import ML-DSA public key (ML-DSA 65 (seed only)) index=4 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 2518us) *Sign & verify, i=4 passed.
+
+------
+* TESTCASE run_ImportMLDSAKeyPairSignVerify BEGIN Starting ML-DSA import key pair, Sign/Verify, ML-DSA 65 (seed and priv) index=5
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 472us) *Import ML-DSA private key (ML-DSA 65 (seed and priv)) index=5 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 559us) *Import ML-DSA public key (ML-DSA 65 (seed and priv)) index=5 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 2877us) *Sign & verify, i=5 passed.
+
+------
+* TESTCASE run_ImportMLDSAKeyPairSignVerify BEGIN Starting ML-DSA import key pair, Sign/Verify, ML-DSA 87 (priv only) index=6
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 482us) *Import ML-DSA private key (ML-DSA 87 (priv only)) index=6 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 598us) *Import ML-DSA public key (ML-DSA 87 (priv only)) index=6 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 6611us) *Sign & verify, i=6 passed.
+
+------
+* TESTCASE run_ImportMLDSAKeyPairSignVerify BEGIN Starting ML-DSA import key pair, Sign/Verify, ML-DSA 87 (seed only) index=7
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 451us) *Import ML-DSA private key (ML-DSA 87 (seed only)) index=7 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 534us) *Import ML-DSA public key (ML-DSA 87 (seed only)) index=7 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 3550us) *Sign & verify, i=7 passed.
+
+------
+* TESTCASE run_ImportMLDSAKeyPairSignVerify BEGIN Starting ML-DSA import key pair, Sign/Verify, ML-DSA 87 (seed and priv) index=8
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 443us) *Import ML-DSA private key (ML-DSA 87 (seed and priv)) index=8 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 530us) *Import ML-DSA public key (ML-DSA 87 (seed and priv)) index=8 passed.
+
+* TESTCASE run_ImportMLDSAKeyPairSignVerify PASS (elapsed time 0s 2544us) *Sign & verify, i=8 passed.
+
+------
+* TESTCASE run_TransferMLDSAKeyPairSignVerify BEGIN Starting ML-DSA transfer key pair, Sign/Verify ML-DSA 44 (priv only) index=0.
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 427us) *Import ML-DSA private key (ML-DSA 44 (priv only)) index=0 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 523us) *Import ML-DSA public key (ML-DSA 44 (priv only)) index=0 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 598us) *Wrap ML-DSA private key (ML-DSA 44 (priv only)) index=0 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 1019us) *Unwrap ML-DSA private key (ML-DSA 44 (priv only)) index=0 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 2238us) *Sign & verify, i=0 passed.
+
+------
+* TESTCASE run_TransferMLDSAKeyPairSignVerify BEGIN Starting ML-DSA transfer key pair, Sign/Verify ML-DSA 44 (seed only) index=1.
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 293us) *Import ML-DSA private key (ML-DSA 44 (seed only)) index=1 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 371us) *Import ML-DSA public key (ML-DSA 44 (seed only)) index=1 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 389us) *Wrap ML-DSA private key (ML-DSA 44 (seed only)) index=1 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 805us) *Unwrap ML-DSA private key (ML-DSA 44 (seed only)) index=1 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 4218us) *Sign & verify, i=1 passed.
+
+------
+* TESTCASE run_TransferMLDSAKeyPairSignVerify BEGIN Starting ML-DSA transfer key pair, Sign/Verify ML-DSA 44 (seed and priv) index=2.
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 299us) *Import ML-DSA private key (ML-DSA 44 (seed and priv)) index=2 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 380us) *Import ML-DSA public key (ML-DSA 44 (seed and priv)) index=2 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 403us) *Wrap ML-DSA private key (ML-DSA 44 (seed and priv)) index=2 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 823us) *Unwrap ML-DSA private key (ML-DSA 44 (seed and priv)) index=2 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 2441us) *Sign & verify, i=2 passed.
+
+------
+* TESTCASE run_TransferMLDSAKeyPairSignVerify BEGIN Starting ML-DSA transfer key pair, Sign/Verify ML-DSA 65 (priv only) index=3.
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 318us) *Import ML-DSA private key (ML-DSA 65 (priv only)) index=3 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 397us) *Import ML-DSA public key (ML-DSA 65 (priv only)) index=3 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 449us) *Wrap ML-DSA private key (ML-DSA 65 (priv only)) index=3 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 987us) *Unwrap ML-DSA private key (ML-DSA 65 (priv only)) index=3 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 2622us) *Sign & verify, i=3 passed.
+
+------
+* TESTCASE run_TransferMLDSAKeyPairSignVerify BEGIN Starting ML-DSA transfer key pair, Sign/Verify ML-DSA 65 (seed only) index=4.
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 388us) *Import ML-DSA private key (ML-DSA 65 (seed only)) index=4 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 480us) *Import ML-DSA public key (ML-DSA 65 (seed only)) index=4 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 507us) *Wrap ML-DSA private key (ML-DSA 65 (seed only)) index=4 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 1115us) *Unwrap ML-DSA private key (ML-DSA 65 (seed only)) index=4 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 2666us) *Sign & verify, i=4 passed.
+
+------
+* TESTCASE run_TransferMLDSAKeyPairSignVerify BEGIN Starting ML-DSA transfer key pair, Sign/Verify ML-DSA 65 (seed and priv) index=5.
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 945us) *Import ML-DSA private key (ML-DSA 65 (seed and priv)) index=5 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 1053us) *Import ML-DSA public key (ML-DSA 65 (seed and priv)) index=5 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 1079us) *Wrap ML-DSA private key (ML-DSA 65 (seed and priv)) index=5 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 1707us) *Unwrap ML-DSA private key (ML-DSA 65 (seed and priv)) index=5 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 4617us) *Sign & verify, i=5 passed.
+
+------
+* TESTCASE run_TransferMLDSAKeyPairSignVerify BEGIN Starting ML-DSA transfer key pair, Sign/Verify ML-DSA 87 (priv only) index=6.
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 524us) *Import ML-DSA private key (ML-DSA 87 (priv only)) index=6 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 619us) *Import ML-DSA public key (ML-DSA 87 (priv only)) index=6 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 648us) *Wrap ML-DSA private key (ML-DSA 87 (priv only)) index=6 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 1400us) *Unwrap ML-DSA private key (ML-DSA 87 (priv only)) index=6 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 5101us) *Sign & verify, i=6 passed.
+
+------
+* TESTCASE run_TransferMLDSAKeyPairSignVerify BEGIN Starting ML-DSA transfer key pair, Sign/Verify ML-DSA 87 (seed only) index=7.
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 513us) *Import ML-DSA private key (ML-DSA 87 (seed only)) index=7 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 605us) *Import ML-DSA public key (ML-DSA 87 (seed only)) index=7 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 627us) *Wrap ML-DSA private key (ML-DSA 87 (seed only)) index=7 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 1410us) *Unwrap ML-DSA private key (ML-DSA 87 (seed only)) index=7 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 12248us) *Sign & verify, i=7 passed.
+
+------
+* TESTCASE run_TransferMLDSAKeyPairSignVerify BEGIN Starting ML-DSA transfer key pair, Sign/Verify ML-DSA 87 (seed and priv) index=8.
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 434us) *Import ML-DSA private key (ML-DSA 87 (seed and priv)) index=8 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 514us) *Import ML-DSA public key (ML-DSA 87 (seed and priv)) index=8 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 550us) *Wrap ML-DSA private key (ML-DSA 87 (seed and priv)) index=8 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 1320us) *Unwrap ML-DSA private key (ML-DSA 87 (seed and priv)) index=8 passed.
+
+* TESTCASE run_TransferMLDSAKeyPairSignVerify PASS (elapsed time 0s 3366us) *Sign & verify, i=8 passed.
+
+------
+* TESTCASE run_KATMLDSAKeyPairSignVerify BEGIN Starting ML-DSA KAT, ML-DSA 44 deterministic, pure index=0
+* TESTCASE run_KATMLDSAKeyPairSignVerify PASS (elapsed time 0s 424us) *Import ML-DSA private key (ML-DSA 44 deterministic, pure) index=0 passed.
+
+* TESTCASE run_KATMLDSAKeyPairSignVerify PASS (elapsed time 0s 549us) *Import ML-DSA public key (ML-DSA 44 deterministic, pure) index=0 passed.
+
+* TESTCASE run_KATMLDSAKeyPairSignVerify PASS (elapsed time 0s 1600us) *KAT (ML-DSA 44 deterministic, pure) index=0 passed.
+
+------
+* TESTCASE run_KATMLDSAKeyPairSignVerify BEGIN Starting ML-DSA KAT, ML-DSA 44 deterministic, prehash SHA512 index=1
+* TESTCASE run_KATMLDSAKeyPairSignVerify PASS (elapsed time 0s 288us) *Import ML-DSA private key (ML-DSA 44 deterministic, prehash SHA512) index=1 passed.
+
+* TESTCASE run_KATMLDSAKeyPairSignVerify PASS (elapsed time 0s 380us) *Import ML-DSA public key (ML-DSA 44 deterministic, prehash SHA512) index=1 passed.
+
+* TESTCASE run_KATMLDSAKeyPairSignVerify PASS (elapsed time 0s 3896us) *KAT (ML-DSA 44 deterministic, prehash SHA512) index=1 passed.
+
+Total=183, Ran=177, Passed=177, Failed=0, Skipped=6, Errors=0 (total elapsed time 0s 919559us)

@@ -1,0 +1,242 @@
+package pqc
+
+import (
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+)
+
+// Real vendor runner summaries recorded on ci17 (openCryptoki v3.27.0 Soft
+// token, slot 3, 2026-12-14). The summary line is the runner's own terminal
+// result over its full assertion stream.
+const mlKemTestcaseSummary = "Total=90, Ran=90, Passed=90, Failed=0, Skipped=0, Errors=0 (total elapsed time 0s 503142us)"
+const mlDsaTestcaseSummary = "Total=183, Ran=177, Passed=177, Failed=0, Skipped=6, Errors=0 (total elapsed time 0s 919559us)"
+
+func TestParseOpenCryptokiKATSummaryExtractsRunnerCounts(t *testing.T) {
+	att, ok := ParseOpenCryptokiKATSummary("some log noise\n" + mlKemTestcaseSummary + "\ntrailing lines\n")
+	if !ok {
+		t.Fatal("summary line not parsed")
+	}
+	if att.Total != 90 || att.Executed != 90 || att.Passed != 90 || att.Failed != 0 || att.Skipped != 0 || att.Errors != 0 {
+		t.Fatalf("counts = %+v", att)
+	}
+}
+
+func TestParseOpenCryptokiKATSummaryRejectsOutputWithoutSummary(t *testing.T) {
+	if _, ok := ParseOpenCryptokiKATSummary("no summary here\n* TESTCASE something PASS\n"); ok {
+		t.Fatal("parsed a summary that is not present")
+	}
+}
+
+func TestParseOpenCryptokiKATSummaryExtractsParameterSetVariants(t *testing.T) {
+	out := "Starting ML-KEM import key pair, ML-KEM 512 (priv only) index=0\n" +
+		"Starting ML-KEM import key pair, ML-KEM 768 (seed only) index=2\n" +
+		"Starting ML-DSA KAT, ML-DSA 44 deterministic, pure index=0\n" +
+		mlDsaTestcaseSummary + "\n"
+	att, ok := ParseOpenCryptokiKATSummary(out)
+	if !ok {
+		t.Fatal("summary line not parsed")
+	}
+	want := []string{"ML-DSA-44", "ML-KEM-512", "ML-KEM-768"}
+	if strings.Join(att.Variants, ",") != strings.Join(want, ",") {
+		t.Fatalf("variants = %v, want %v", att.Variants, want)
+	}
+}
+
+func softTokenCapability() PKCS11Capability {
+	return PKCS11Capability{
+		EnumerationState: EnumeratedList,
+		Mechanisms:       []string{"CKM_AES_GCM", "CKM_ML_KEM", "CKM_ML_DSA", "CKM_ML_KEM_KEY_PAIR_GEN"},
+	}
+}
+
+func TestBindPKCS11KATPromotesOfficialTokenRunnerToKATPass(t *testing.T) {
+	att := PKCS11KATAttestation{
+		Mechanisms:   []string{"CKM_ML_KEM", "CKM_ML_DSA"},
+		TokenLabel:   "preflight-ci17",
+		Backend:      KATBackendOpenCryptokiTestcases,
+		RunnerStatus: "passed",
+		Executed:     90,
+		Passed:       90,
+		Total:        90,
+	}
+	bindings := BindPKCS11KAT(softTokenCapability(), att)
+	if len(bindings) != 2 {
+		t.Fatalf("bindings = %+v", bindings)
+	}
+	for _, b := range bindings {
+		if b.State != KATPassed {
+			t.Fatalf("mechanism %s state = %q, want %q (reason %q)", b.Mechanism, b.State, KATPassed, b.Reason)
+		}
+		if b.Executed <= 0 || len(b.Evidence) == 0 {
+			t.Fatalf("binding lacks executed counts or evidence: %+v", b)
+		}
+	}
+}
+
+func TestBindPKCS11KATAllowsVendorSkipsButNotFailures(t *testing.T) {
+	// The recorded ML-DSA run skips 6 multi-part sign assertions (Soft token
+	// capability boundary, skipped by the vendor runner's own logic). Skips
+	// are not failures and must not block promotion.
+	att := PKCS11KATAttestation{
+		Mechanisms:   []string{"CKM_ML_DSA"},
+		TokenLabel:   "preflight-ci17",
+		Backend:      KATBackendOpenCryptokiTestcases,
+		RunnerStatus: "passed",
+		Executed:     177,
+		Passed:       177,
+		Skipped:      6,
+		Total:        183,
+	}
+	if got := BindPKCS11KAT(softTokenCapability(), att)[0]; got.State != KATPassed {
+		t.Fatalf("state = %q, want %q (reason %q)", got.State, KATPassed, got.Reason)
+	}
+}
+
+func TestBindPKCS11KATIgnoresSoftwareKATBackends(t *testing.T) {
+	for _, backend := range []string{KATBackendOpenSSLEvpTest, "circl-acvp-software", "checksum-fetch"} {
+		att := PKCS11KATAttestation{
+			Mechanisms:   []string{"CKM_ML_KEM"},
+			TokenLabel:   "preflight-ci17",
+			Backend:      backend,
+			RunnerStatus: "passed",
+			Executed:     90,
+			Passed:       90,
+		}
+		bindings := BindPKCS11KAT(softTokenCapability(), att)
+		if len(bindings) != 1 || bindings[0].State != KATIgnored {
+			t.Fatalf("backend %q: bindings = %+v, want kat_ignored", backend, bindings)
+		}
+		if bindings[0].Reason == "" {
+			t.Fatalf("backend %q: ignored binding carries no reason", backend)
+		}
+	}
+}
+
+func TestBindPKCS11KATRequiresAdvertisedMechanism(t *testing.T) {
+	att := PKCS11KATAttestation{
+		Mechanisms:   []string{"CKM_ML_KEM"},
+		TokenLabel:   "preflight-ci17",
+		Backend:      KATBackendOpenCryptokiTestcases,
+		RunnerStatus: "passed",
+		Executed:     90,
+		Passed:       90,
+	}
+	cap := softTokenCapability()
+	cap.Mechanisms = []string{"CKM_AES_GCM"} // ML-KEM is not advertised on this token
+	bindings := BindPKCS11KAT(cap, att)
+	if bindings[0].State != KATIgnored {
+		t.Fatalf("state = %q, want %q", bindings[0].State, KATIgnored)
+	}
+	if !strings.Contains(bindings[0].Reason, "advertised") {
+		t.Fatalf("reason does not mention advertisement: %q", bindings[0].Reason)
+	}
+}
+
+func TestBindPKCS11KATFailsOnRunnerFailuresZeroExecutionAndBadStatus(t *testing.T) {
+	base := PKCS11KATAttestation{
+		Mechanisms:   []string{"CKM_ML_KEM"},
+		TokenLabel:   "preflight-ci17",
+		Backend:      KATBackendOpenCryptokiTestcases,
+		RunnerStatus: "passed",
+		Executed:     90,
+		Passed:       88,
+		Failed:       2,
+		Total:        90,
+	}
+	if got := BindPKCS11KAT(softTokenCapability(), base)[0]; got.State != KATFailed {
+		t.Fatalf("failed-runner state = %q, want %q", got.State, KATFailed)
+	}
+
+	zero := base
+	zero.Failed = 0
+	zero.Executed = 0
+	zero.Passed = 0
+	if got := BindPKCS11KAT(softTokenCapability(), zero)[0]; got.State != KATFailed {
+		t.Fatalf("zero-executed state = %q, want %q", got.State, KATFailed)
+	}
+
+	badStatus := base
+	badStatus.Failed = 0
+	badStatus.RunnerStatus = "timed_out"
+	if got := BindPKCS11KAT(softTokenCapability(), badStatus)[0]; got.State != KATFailed {
+		t.Fatalf("non-passed runner status state = %q, want %q", got.State, KATFailed)
+	}
+}
+
+func TestBindPKCS11KATRequiresTokenIdentity(t *testing.T) {
+	att := PKCS11KATAttestation{
+		Mechanisms:   []string{"CKM_ML_KEM"},
+		Backend:      KATBackendOpenCryptokiTestcases,
+		RunnerStatus: "passed",
+		Executed:     90,
+		Passed:       90,
+	}
+	if got := BindPKCS11KAT(softTokenCapability(), att)[0]; got.State != KATIgnored {
+		t.Fatalf("anonymous-token state = %q, want %q", got.State, KATIgnored)
+	}
+}
+
+func TestBindPKCS11KATIgnoresUnregisteredMechanisms(t *testing.T) {
+	att := PKCS11KATAttestation{
+		Mechanisms:   []string{"CKM_IBM_ML_KEM_KEY_PAIR_GEN"},
+		TokenLabel:   "preflight-ci17",
+		Backend:      KATBackendOpenCryptokiTestcases,
+		RunnerStatus: "passed",
+		Executed:     90,
+		Passed:       90,
+	}
+	bindings := BindPKCS11KAT(softTokenCapability(), att)
+	if bindings[0].State != KATIgnored {
+		t.Fatalf("vendor-mechanism state = %q, want %q", bindings[0].State, KATIgnored)
+	}
+	if !strings.Contains(bindings[0].Reason, "registered") {
+		t.Fatalf("reason does not mention registration: %q", bindings[0].Reason)
+	}
+}
+
+// TestRecordedCI17TokenKATEvidenceRebinds verifies that the checked-in live
+// recording of the ci17 Soft-token KAT runs re-derives exactly the bindings
+// it records: the evidence file is the auditable artifact, and the binder is
+// the rule that must reproduce it.
+func TestRecordedCI17TokenKATEvidenceRebinds(t *testing.T) {
+	data, err := os.ReadFile("testdata/ci17-pkcs11-kat-2026-12-14.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rec struct {
+		SchemaVersion string                 `json:"schema_version"`
+		PKCS11        PKCS11Capability       `json:"pkcs11"`
+		Attestations  []PKCS11KATAttestation `json:"attestations"`
+		Bindings      []PKCS11KATBinding     `json:"bindings"`
+	}
+	if err := json.Unmarshal(data, &rec); err != nil {
+		t.Fatal(err)
+	}
+	if rec.SchemaVersion != "pkcs11-token-kat/v1" {
+		t.Fatalf("schema_version = %q", rec.SchemaVersion)
+	}
+	if len(rec.Attestations) == 0 || len(rec.Bindings) == 0 {
+		t.Fatal("recording carries no attestations or bindings")
+	}
+	derived := BindPKCS11KAT(rec.PKCS11, rec.Attestations[0])
+	for _, b := range derived {
+		want, ok := findBinding(rec.Bindings, b.Mechanism)
+		if !ok {
+			t.Fatalf("no recorded binding for mechanism %s", b.Mechanism)
+		}
+		if b.State != want.State {
+			t.Fatalf("mechanism %s: derived state %q != recorded %q", b.Mechanism, b.State, want.State)
+		}
+	}
+}
+
+func findBinding(bindings []PKCS11KATBinding, mechanism string) (PKCS11KATBinding, bool) {
+	for _, b := range bindings {
+		if b.Mechanism == mechanism {
+			return b, true
+		}
+	}
+	return PKCS11KATBinding{}, false
+}

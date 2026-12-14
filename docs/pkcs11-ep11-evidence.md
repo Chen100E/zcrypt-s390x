@@ -121,3 +121,59 @@ OpenSSL 3.5.10, which is exactly the migration decision the release notes
 describe (Soft token ML-KEM/ML-DSA requires OpenSSL 3.5+ or the OQS provider).
 They are software-token evidence; they do not certify CCA v8.4+ or EP11
 host-library v4.2+ / CEX8P firmware paths, which remain `unavailable` here.
+
+### KAT-tested layer (2026-12-14)
+
+The **kat_tested** layer of the six-state vocabulary now has a real producer.
+The openCryptoki v3.27.0 release ships its own KAT vector tables
+(`testcases/crypto/ml_kem.h`, `ml_dsa.h` — IBM CPL-1.0, with expected public
+keys, private seeds, and, for ML-DSA, expected signatures over fixed messages)
+and two PKCS#11 testcase runners that execute them against a live token:
+`ml_kem_tests` and `ml_dsa_tests`. Both were built natively on this s390x guest
+from the configured source tree (single-translation-unit framework: the test
+source `#include`s `common.c`; the release build system's conditional
+per-program variables are not baked into the generated Makefile, so the two
+binaries were linked directly against `p11util.o` + `mechtable.o`) and run
+against slot 3 with `PKCSLIB`, `PKCS11_SO_PIN`/`PKCS11_USER_PIN` and
+`LD_LIBRARY_PATH=/opt/opencryptoki-dist/lib` (the private OpenSSL 3.5.10
+libcrypto; the system 3.0.2 lacks the `OPENSSL_3.4.0` symbols the token
+requires).
+
+Raw outputs (SHA-256 recorded in `docs/evidence/native-provider/SHA256SUMS`):
+
+- `docs/evidence/native-provider/pkcs11-kat-testcases-mlkem-20261214.txt`:
+  **Total=90, Ran=90, Passed=90, Failed=0, Skipped=0, Errors=0**. Coverage:
+  ML-KEM-512/768/1024 key generation, official-vector key import (priv+seed
+  and pub objects), wrap/unwrap, and encapsulation/decapsulation round trips.
+  The import + KEM round trip is a KAT equivalence check: the seed-derived
+  private key must pair with the official vector's public key, otherwise
+  decapsulation of the encapsulation fails.
+- `docs/evidence/native-provider/pkcs11-kat-testcases-mldsa-20261214.txt`:
+  **Total=183, Ran=177, Passed=177, Failed=0, Skipped=6, Errors=0**. The six
+  skips are the vendor runner's own logic ("Multi-part sign/verify with
+  CKM_ML_DSA is not supported by slot 3") — a Soft-token capability boundary
+  recorded as skip, not a failure. The KAT section signs each official vector
+  message and compares the signature against the expected bytes with
+  `memcmp` (`run_KATMLDSAKeyPairSignVerify`), and verifies the expected
+  signature through the token. Coverage: ML-DSA-44/65/87, pure and
+  SHA-512-prehash variants.
+
+The binding rules live in `pkg/pqc/pkcs11_kat.go` and are pinned by tests
+(TDD RED first): promotion to `kat_pass` requires the backend to be the
+openCryptoki testcase runner (the vectors run on the very token whose state is
+decided), the mechanism to be registered (`CKM_ML_KEM`/`CKM_ML_DSA`) and
+already advertised by the token, the attestation to name the token, and the
+runner to report a passed status with executed tests and zero failures and
+errors. A software KAT (OpenSSL `evp_test`, CIRCL ACVP, checksum fetch) is
+`kat_ignored` for the token layer, exactly as a token KAT is ignored for the
+provider layer — the two layers never borrow each other's evidence. The
+recorded attestations and bindings are in
+`pkg/pqc/testdata/ci17-pkcs11-kat-2026-12-14.json`; the recording regression
+test re-derives the bindings from the attestations and requires them to match.
+
+Interpretation for the migration decision: on this guest the Soft token's
+ML-KEM and ML-DSA are **advertised, usable, and kat_tested** with OpenSSL
+3.5.10. This is software-token evidence only — it is **not** `hardware_bound`,
+and it certifies nothing about the CCA v8.4+ or EP11 host-library v4.2+ /
+CEX8P firmware paths, which remain `unavailable` without an assigned CEX
+card.

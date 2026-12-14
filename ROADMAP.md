@@ -153,3 +153,41 @@ visibility, and do not claim IBM approval.
 - [ ] 4 vCPU / 12 GB / 150 GB remains unproven: the Soft-token build (2:46
   wall, 139 MB peak RSS) and enumeration runs are real usage but far below
   the requested allocation; no capacity work was added.
+
+## PKCS#11 Soft token KAT checkpoint (2026-12-14)
+
+- [x] Token-layer **kat_tested** layer produced: the openCryptoki v3.27.0
+  release's own `ml_kem_tests` / `ml_dsa_tests` runners (built natively on
+  s390x; single-TU framework, linked directly against `p11util.o` +
+  `mechtable.o`) executed the shipped KAT vector tables against the live
+  Soft token on slot 3 — **ML-KEM 90/90 assertions, ML-DSA 177/177
+  assertions passed, 0 failures, 0 errors** (6 vendor-runner skips for
+  multi-part sign, recorded as skips). Coverage: ML-KEM-512/768/1024,
+  ML-DSA-44/65/87 (pure and SHA-512-prehash). ML-DSA KAT compares token
+  signatures against expected bytes with `memcmp`; the ML-KEM import +
+  KEM round trip proves the seed-derived private key pairs with the
+  official vector's public key.
+- [x] Binding rules implemented TDD-first in `pkg/pqc/pkcs11_kat.go`
+  (`ParseOpenCryptokiKATSummary`, `BindPKCS11KAT`): `kat_pass` requires the
+  openCryptoki testcase-runner backend, a registered and advertised
+  mechanism, a named token, a passed runner status, executed tests, and
+  zero failures/errors; software KAT backends are `kat_ignored` for the
+  token layer (the two layers never borrow each other's evidence).
+  Recorded attestations and bindings in
+  `pkg/pqc/testdata/ci17-pkcs11-kat-2026-12-14.json`; a recording regression
+  test re-derives the bindings and requires them to match.
+- [x] Evidence: raw runner outputs in
+  `docs/evidence/native-provider/pkcs11-kat-testcases-mlkem-20261214.txt`
+  and `pkcs11-kat-testcases-mldsa-20261214.txt` (SHA-256 in
+  `SHA256SUMS`); docs updated (`docs/pkcs11-ep11-evidence.md`,
+  `docs/native-provider-matrix.md`).
+- [x] Soft token restored and re-verified on 2026-12-14 after the daemon
+  was restarted with `LD_LIBRARY_PATH=/opt/opencryptoki-dist/lib` (the
+  private OpenSSL 3.5.10 libcrypto; the system 3.0.2 lacks the
+  `OPENSSL_3.4.0` symbols the token binaries require). Token data, sockets
+  and system OpenSSL were untouched.
+- [ ] EP11 token layer and CCA token layer remain `unavailable` on this
+  guest (no assigned CEX card); the Soft path is now
+  advertised/usable/kat_tested, which is software-token evidence only.
+- [ ] 4 vCPU / 12 GB / 150 GB still unproven: the testcase runs are
+  second-scale with negligible memory; no capacity work was added.

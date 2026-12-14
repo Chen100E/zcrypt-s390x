@@ -258,21 +258,31 @@ The three-version reproduction script was run at `20261212T211524Z`; the pinned 
 
 A separate reproducible native behavior probe (`scripts/reproduce-native-pqc-negative.py`) created ephemeral keys/material, checked valid controls, mutated ML-DSA signature rejection, ML-KEM valid encapsulation/decapsulation, FO implicit rejection of a same-length modified ciphertext (successful decapsulation with a different secret), and rejection of a truncated ciphertext and truncated public-key DER. All assertions passed; generated private keys/shared secrets and raw output were deleted, retaining only statuses and output hashes in `openssl-4.1.1-native-negative.json`. This is functional negative-path evidence, not a KAT. The shared-secret comparison is used only inside the temporary directory and no secret value or hash is recorded.
 
-## PKCS#11 Soft token layer (2026-12-13)
+## PKCS#11 Soft token layer (2026-12-13; KAT 2026-12-14)
 
 The token layer of the six-state vocabulary now has real producers on this
 guest. openCryptoki v3.27.0 was built from its pinned tarball in a private
 prefix against the isolated OpenSSL 3.5.10 build; `pkcsconf` enumerated the
 live Soft token (`enumerated_list`, 175 mechanisms, 20 PQC mechanisms,
-`slot_count: 1`), and `p11sak` generated real ML-KEM-768 / ML-DSA-65 /
-ML-DSA-44 key pairs through it. Details and interpretation live in
-`docs/pkcs11-ep11-evidence.md` ("Soft token real enumeration"); raw evidence:
+`slot_count: 1`), `p11sak` generated real ML-KEM-768 / ML-DSA-65 /
+ML-DSA-44 key pairs through it, and the release's own `ml_kem_tests` /
+`ml_dsa_tests` runners executed the shipped KAT vector tables against the
+token (90/90 and 177/177 assertions passed, 0 failures; six vendor-runner
+skips recorded as skips). Details and interpretation live in
+`docs/pkcs11-ep11-evidence.md` ("Soft token real enumeration",
+"KAT-tested layer"); raw evidence:
 
 - `docs/evidence/native-provider/pkcs11-softtoken-enumeration-20261213.json`
 - `docs/evidence/native-provider/pkcs11-usable-probe-p11sak-20261213.txt`
+- `docs/evidence/native-provider/pkcs11-kat-testcases-mlkem-20261214.txt`
+- `docs/evidence/native-provider/pkcs11-kat-testcases-mldsa-20261214.txt`
 - `pkg/pqc/testdata/ci17-pkcs11-ep11-2026-12-13.json`
+- `pkg/pqc/testdata/ci17-pkcs11-kat-2026-12-14.json`
 
 Layer mapping: mechanisms are **advertised** by the token; the keygen runs are
-**usable** evidence for the Soft path with OpenSSL 3.5.10; the token is
-software, so these results are **not** `hardware_bound`, and the CCA/EP11
-paths stay **unavailable** on this guest (no assigned CEX card).
+**usable** evidence for the Soft path with OpenSSL 3.5.10; the testcase-runner
+results are **kat_tested** for `CKM_ML_KEM`/`CKM_ML_DSA` (binding rules in
+`pkg/pqc/pkcs11_kat.go`; the token-layer and provider-layer KAT backends never
+borrow each other's evidence). The token is software, so these results are
+**not** `hardware_bound`, and the CCA/EP11 paths stay **unavailable** on this
+guest (no assigned CEX card).
