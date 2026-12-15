@@ -191,3 +191,30 @@ visibility, and do not claim IBM approval.
   advertised/usable/kat_tested, which is software-token evidence only.
 - [ ] 4 vCPU / 12 GB / 150 GB still unproven: the testcase runs are
   second-scale with negligible memory; no capacity work was added.
+
+## Migration preflight view checkpoint (2026-12-15)
+
+- [x] Demand-first gate written (`workitem` in the daily state dir): the six
+  evidence layers had independent producers but no correlating decision view —
+  the deliverable the gate file itself names for an operator deciding whether a
+  concrete host can carry the OpenSSL/openCryptoki PQC migration path.
+- [x] `pkg/pqc/preflight.go`: `BuildPreflightView` correlates the provider
+  inventory, token capability, and official-testcase KAT bindings into a
+  per-parameter-set × per-path decision table (10 tests, strict TDD; provider
+  ladder unavailable→advertised→usable→kat_pass is fail-closed, KAT can never
+  skip the usable step; token path accepts only the openCryptoki testcase
+  backend, software ACVP never promotes a token; PQC `hardware_bound` is
+  impossible in the view and a misprojected claim is overridden, since
+  z/Architecture defines no PQC instruction). No new collection, no probing,
+  no resource use: pure correlation of already-bound evidence.
+- [ ] Full-suite `go test ./... -count=1` still shows the known
+  `TestCompareAgainstOwnBaselineIsStable` performance-gate flake under
+  contention from the orphan `probe4` process (2 vCPU host, probe4 at ~97%
+  CPU since 2026-12-01): self-comparison failed at -65.0% on sha256.1mib with
+  load 1.79, passed at -10.2% with the same code when re-measured. Recorded as
+  observation; the threshold is unchanged and the failure is not hidden.
+- [ ] EP11/CCA token paths remain `unavailable` (no assigned CEX card:
+  `lszcrypt` finds no devices). The view reports that honestly instead of
+  borrowing Soft-token evidence.
+- [ ] 4 vCPU / 12 GB / 150 GB remains unproven; the view adds no resource
+  consumption.
