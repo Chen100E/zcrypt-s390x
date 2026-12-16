@@ -90,10 +90,11 @@ func TestPreflightViewBuildsFromRecordedEvidence(t *testing.T) {
 	}
 }
 
-// One row per parameter set, in registry order, with both paths present.
+// One row per parameter set across FIPS 203/204/205, in registry order, with
+// both paths present.
 func TestPreflightViewOneRowPerParameterSet(t *testing.T) {
 	v := BuildPreflightView(preflightProviderFixture(), preflightTokenFixture(), preflightTokenKAT())
-	want := pqcParameterSetOrder
+	want := preflightParameterSets()
 	if len(v.Rows) != len(want) {
 		t.Fatalf("got %d rows, want %d", len(v.Rows), len(want))
 	}
@@ -104,12 +105,153 @@ func TestPreflightViewOneRowPerParameterSet(t *testing.T) {
 	}
 }
 
+// The preflight registry extends the FIPS 203/204 hardware/probe registry with
+// the twelve FIPS 205 SLH-DSA parameter sets, in the exact spelling the
+// committed OpenSSL evidence lists them.
+func TestPreflightViewRegistryCoversSLHDSA(t *testing.T) {
+	got := preflightParameterSets()
+	want := []string{
+		"ML-KEM-512", "ML-KEM-768", "ML-KEM-1024",
+		"ML-DSA-44", "ML-DSA-65", "ML-DSA-87",
+		"SLH-DSA-SHA2-128f", "SLH-DSA-SHA2-128s",
+		"SLH-DSA-SHA2-192f", "SLH-DSA-SHA2-192s",
+		"SLH-DSA-SHA2-256f", "SLH-DSA-SHA2-256s",
+		"SLH-DSA-SHAKE-128f", "SLH-DSA-SHAKE-128s",
+		"SLH-DSA-SHAKE-192f", "SLH-DSA-SHAKE-192s",
+		"SLH-DSA-SHAKE-256f", "SLH-DSA-SHAKE-256s",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("registry has %d sets, want %d", len(got), len(want))
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("registry[%d] = %q, want %q", i, got[i], want[i])
+		}
+	}
+}
+
+// The recorded ci17 evidence lists no SLH-DSA set, so all twelve SLH rows must
+// show unavailable provider paths — not a borrowed or promoted state.
+func TestPreflightViewSLHProviderUnavailableWhenNotListed(t *testing.T) {
+	v := BuildPreflightView(preflightProviderFixture(), preflightTokenFixture(), preflightTokenKAT())
+	for _, r := range v.Rows {
+		if !strings.HasPrefix(r.ParameterSet, "SLH-DSA") {
+			continue
+		}
+		if r.ProviderPath.State != Unavailable {
+			t.Errorf("%s: provider path %q, want unavailable when no provider lists it", r.ParameterSet, r.ProviderPath.State)
+		}
+	}
+}
+
+// An SLH set bound in the inventory is advertised, including under a
+// case-variant spelling: the state follows the evidence, not the letter case.
+func TestPreflightViewSLHProviderAdvertisedFromBoundEvidence(t *testing.T) {
+	inv := preflightProviderFixture()
+	inv.Providers[0].Algorithms = append(inv.Providers[0].Algorithms,
+		Algorithm{Name: "SLH-DSA-SHA2-128f", Kind: "signature", ProviderID: "default", State: Advertised},
+		Algorithm{Name: "slh-dsa-shake-256s", Kind: "signature", ProviderID: "default", State: Advertised},
+	)
+	v := BuildPreflightView(inv, preflightTokenFixture(), preflightTokenKAT())
+	for _, r := range v.Rows {
+		if !strings.HasPrefix(r.ParameterSet, "SLH-DSA") {
+			continue
+		}
+		switch r.ParameterSet {
+		case "SLH-DSA-SHA2-128f", "SLH-DSA-SHAKE-256s":
+			if r.ProviderPath.State != Advertised {
+				t.Errorf("%s: provider path %q, want advertised (case-insensitive binding)", r.ParameterSet, r.ProviderPath.State)
+			}
+		default:
+			if r.ProviderPath.State != Unavailable {
+				t.Errorf("%s: provider path %q, want unavailable (not listed)", r.ParameterSet, r.ProviderPath.State)
+			}
+		}
+	}
+}
+
+// The provider promotion ladder applies to SLH sets exactly as to ML sets:
+// usable without KAT stays usable, KAT on top of usable reaches kat_pass, and
+// a KAT binding without a completed round trip can never skip the usable step.
+func TestPreflightViewSLHProviderLadderFailClosed(t *testing.T) {
+	inv := preflightProviderFixture()
+	inv.Providers[0].Algorithms = append(inv.Providers[0].Algorithms,
+		Algorithm{Name: "SLH-DSA-SHA2-128f", Kind: "signature", ProviderID: "default", State: Advertised},
+		Algorithm{Name: "SLH-DSA-SHAKE-128s", Kind: "signature", ProviderID: "default", State: Advertised},
+	)
+	inv.Usability = append(inv.Usability, UsabilityResult{
+		Algorithm: "SLH-DSA-SHA2-128f", Kind: "signature", State: Usable,
+	})
+	inv.KAT = append(inv.KAT,
+		KATBinding{ParameterSet: "SLH-DSA-SHA2-128f", State: KATPassed, Backend: KATBackendOpenSSLEvpTest, Executed: 12, Vectors: 12},
+		KATBinding{ParameterSet: "SLH-DSA-SHAKE-128s", State: KATPassed, Backend: KATBackendOpenSSLEvpTest, Executed: 12, Vectors: 12},
+	)
+	v := BuildPreflightView(inv, preflightTokenFixture(), preflightTokenKAT())
+	for _, r := range v.Rows {
+		switch r.ParameterSet {
+		case "SLH-DSA-SHA2-128f":
+			if r.ProviderPath.State != KATPassed {
+				t.Errorf("%s: provider path %q, want kat_pass (usable + official vectors)", r.ParameterSet, r.ProviderPath.State)
+			}
+		case "SLH-DSA-SHAKE-128s":
+			if r.ProviderPath.State == KATPassed {
+				t.Errorf("%s: kat_pass without a completed round trip", r.ParameterSet)
+			}
+			if r.ProviderPath.State != Advertised {
+				t.Errorf("%s: provider path %q, want advertised (listed, never probed)", r.ParameterSet, r.ProviderPath.State)
+			}
+		}
+	}
+}
+
+// The token path decides SLH rows by CKM_SLH_DSA, the separate PKCS#11 v3.2
+// standard mechanism (OASIS pkcs11t.h 0x2e). The recorded Soft token
+// enumerates only the ML mechanisms, so every SLH token row is unavailable and
+// names the mechanism it asked for.
+func TestPreflightViewSLHTokenUsesSeparateMechanism(t *testing.T) {
+	v := BuildPreflightView(preflightProviderFixture(), preflightTokenFixture(), preflightTokenKAT())
+	for _, r := range v.Rows {
+		if !strings.HasPrefix(r.ParameterSet, "SLH-DSA") {
+			continue
+		}
+		if r.TokenPath == nil || r.TokenPath.State != Unavailable {
+			t.Errorf("%s: token path %v, want unavailable", r.ParameterSet, r.TokenPath)
+			continue
+		}
+		if !strings.Contains(r.TokenPath.Reason, "CKM_SLH_DSA") {
+			t.Errorf("%s: token reason %q, want it to name CKM_SLH_DSA", r.ParameterSet, r.TokenPath.Reason)
+		}
+	}
+}
+
+// Evidence isolation: a token that advertises CKM_ML_DSA with a kat_pass
+// binding keeps ML-DSA rows kat_pass while every SLH row stays unavailable.
+// CKM_SLH_DSA state can never be borrowed from CKM_ML_DSA evidence.
+func TestPreflightViewSLHTokenNeverBorrowsMLDSAEvidence(t *testing.T) {
+	v := BuildPreflightView(preflightProviderFixture(), preflightTokenFixture(), preflightTokenKAT())
+	for _, r := range v.Rows {
+		switch {
+		case strings.HasPrefix(r.ParameterSet, "SLH-DSA"):
+			if r.TokenPath == nil || r.TokenPath.State != Unavailable {
+				t.Errorf("%s: token path %q, want unavailable despite ML-DSA evidence", r.ParameterSet, r.TokenPath.State)
+			}
+		case strings.HasPrefix(r.ParameterSet, "ML-DSA"):
+			if r.TokenPath == nil || r.TokenPath.State != KATPassed {
+				t.Errorf("%s: token path %q, want kat_pass", r.ParameterSet, r.TokenPath.State)
+			}
+		}
+	}
+}
+
 // Provider path state: the strongest bound state of the parameter set on the
 // OpenSSL provider path. With usable + kat_pass recorded, the row must show
 // kat_pass, never a weaker state.
 func TestPreflightViewProviderPathReflectsKAT(t *testing.T) {
 	v := BuildPreflightView(preflightProviderFixture(), preflightTokenFixture(), preflightTokenKAT())
 	for _, r := range v.Rows {
+		if !strings.HasPrefix(r.ParameterSet, "ML-") {
+			continue // SLH ladder semantics are covered by the dedicated SLH tests
+		}
 		if r.ProviderPath.State != KATPassed {
 			t.Errorf("%s: provider path state %q, want kat_pass", r.ParameterSet, r.ProviderPath.State)
 		}
@@ -124,6 +266,9 @@ func TestPreflightViewProviderPathNotPromotedWithoutUsability(t *testing.T) {
 	inv.KAT = nil
 	v := BuildPreflightView(inv, preflightTokenFixture(), preflightTokenKAT())
 	for _, r := range v.Rows {
+		if !strings.HasPrefix(r.ParameterSet, "ML-") {
+			continue
+		}
 		if r.ProviderPath.State != Advertised {
 			t.Errorf("%s: provider path state %q, want advertised (no usability/KAT)", r.ParameterSet, r.ProviderPath.State)
 		}
@@ -148,6 +293,9 @@ func TestPreflightViewProviderPathKATRequiresUsable(t *testing.T) {
 func TestPreflightViewTokenPathReflectsBinding(t *testing.T) {
 	v := BuildPreflightView(preflightProviderFixture(), preflightTokenFixture(), preflightTokenKAT())
 	for _, r := range v.Rows {
+		if !strings.HasPrefix(r.ParameterSet, "ML-") {
+			continue
+		}
 		if r.TokenPath == nil {
 			t.Errorf("%s: token path missing although token advertised the mechanism", r.ParameterSet)
 			continue

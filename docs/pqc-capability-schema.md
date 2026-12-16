@@ -50,6 +50,29 @@ CPACF implements AES, SHA-2/SHA-3, GHASH, PRNO and ECC (KDSA) only, and
 z/Architecture defines no ML-KEM or ML-DSA instruction. No combination of AES,
 SHA or ECC facility evidence may promote a PQC set to `hardware_bound`.
 
+## Migration preflight view (`pkg/pqc/preflight.go`)
+
+The migration preflight view correlates the provider inventory, the PKCS#11
+token capability and the official-testcase KAT bindings into a per-parameter
+set x per-path decision table for the final NIST parameter-set families:
+
+- FIPS 203 (ML-KEM-512/768/1024) and FIPS 204 (ML-DSA-44/65/87) - the same
+  registry the hardware and usability/KAT layers accept.
+- FIPS 205 (SLH-DSA-SHA2/SHAKE-128/192/256 f/s, twelve sets) - reported by the
+  view only, deliberately not probed and not KAT-bound: the evidence producers
+  stay ML-only, so an SLH row shows whatever the producers actually bound (on
+  the recorded ci17 evidence: unavailable on the provider path and
+  `CKM_SLH_DSA` unavailable on the token path, never borrowed from ML-DSA).
+
+Each row carries the provider-path and token-path state under the same
+fail-closed ladder as the inventory: unavailable -> advertised -> usable ->
+kat_pass on the provider path, and unavailable -> advertised -> kat_pass on
+the token path. Provider matching is case-insensitive; token states are bound
+per mechanism, with `CKM_SLH_DSA` (OASIS PKCS#11 v3.2 0x2e) kept strictly
+separate from `CKM_ML_DSA`. PQC `hardware_bound` is impossible on z/Architecture
+and is overridden to software-only semantics in every row. The view is pure
+correlation: zero new collection, zero probing, zero resource use.
+
 ## KAT binding (`-kat-plan`)
 
 `-kat-plan <crypto-regression plan>` executes the plan's official OpenSSL

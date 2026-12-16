@@ -1,5 +1,38 @@
 package pqc
 
+import (
+	"strings"
+)
+
+// slhDSASets is the FIPS 205 SLH-DSA parameter-set registry of the migration
+// preflight, in the exact spelling the committed OpenSSL evidence lists them
+// (SHA2/SHAKE hash family, 128/192/256 size, f/s security variant). These
+// sets are deliberately not probed by ProbeUsability or bound by the evp_test
+// KAT plan (the hardware/probe registry stays ML-only); the preflight reports
+// them from whatever evidence the producers actually bound, so an SLH row
+// shows unavailable, advertised or kat_pass and never a borrowed state.
+var slhDSASets = []string{
+	"SLH-DSA-SHA2-128f", "SLH-DSA-SHA2-128s",
+	"SLH-DSA-SHA2-192f", "SLH-DSA-SHA2-192s",
+	"SLH-DSA-SHA2-256f", "SLH-DSA-SHA2-256s",
+	"SLH-DSA-SHAKE-128f", "SLH-DSA-SHAKE-128s",
+	"SLH-DSA-SHAKE-192f", "SLH-DSA-SHAKE-192s",
+	"SLH-DSA-SHAKE-256f", "SLH-DSA-SHAKE-256s",
+}
+
+// preflightParameterSets is the parameter-set registry of the migration
+// preflight view: the FIPS 203/204 hardware/probe registry first (which is
+// also what BuildHardwareEvidence and ProbeUsability accept), followed by the
+// FIPS 205 SLH-DSA family. One row is produced per set; the two registry
+// lines are deliberately different scopes and the view is the only place
+// where the SLH family is decided.
+func preflightParameterSets() []string {
+	out := make([]string, 0, len(pqcParameterSetOrder)+len(slhDSASets))
+	out = append(out, pqcParameterSetOrder...)
+	out = append(out, slhDSASets...)
+	return out
+}
+
 // PreflightView is the per-path, per-parameter-set decision table the migration
 // preflight exists to produce: for each standard NIST parameter set, what the
 // OpenSSL provider path and the openCryptoki PKCS#11 token path can each
@@ -82,13 +115,14 @@ func BuildPreflightView(inv Inventory, token PKCS11Capability, tokenKAT []PKCS11
 		}
 	}
 
-	for _, set := range pqcParameterSetOrder {
+	for _, set := range preflightParameterSets() {
 		row := PreflightRow{ParameterSet: set}
 
 		row.ProviderPath = providerCell(set, inv, usable, katProvider)
 
-		if tokenAdvertised[tokenMechanismFor(set)] {
-			if b, ok := tokenKATBound[tokenMechanismFor(set)]; ok && b.State == KATPassed {
+		mech := tokenMechanismFor(set)
+		if tokenAdvertised[mech] {
+			if b, ok := tokenKATBound[mech]; ok && b.State == KATPassed {
 				row.TokenPath = &PreflightPathCell{
 					State:  KATPassed,
 					Reason: tokenKATReason(b),
@@ -102,15 +136,15 @@ func BuildPreflightView(inv Inventory, token PKCS11Capability, tokenKAT []PKCS11
 		} else {
 			row.TokenPath = &PreflightPathCell{
 				State:  Unavailable,
-				Reason: "mechanism not enumerated on any token",
+				Reason: "mechanism " + mech + " not enumerated on any token",
 			}
 		}
 
-		// z/Architecture defines no ML-KEM/ML-DSA instruction, so the view can
-		// never report hardware_bound PQC. If the evidence section carries a
-		// hardware_bound verdict for a PQC parameter set, that is a
-		// misprojection upstream of this view; the view overrides it with
-		// software_only semantics (hardware_bound=false) instead of
+		// z/Architecture defines no ML-KEM, ML-DSA or SLH-DSA instruction, so
+		// the view can never report hardware_bound PQC. If the evidence
+		// section carries a hardware_bound verdict for a PQC parameter set,
+		// that is a misprojection upstream of this view; the view overrides it
+		// with software_only semantics (hardware_bound=false) instead of
 		// propagating a claim the architecture cannot support.
 		row.HardwareBound = false
 
@@ -128,7 +162,10 @@ func providerCell(set string, inv Inventory, usable map[string]bool, kat map[str
 			continue
 		}
 		for _, a := range p.Algorithms {
-			if a.Name == set {
+			// Matching is case-insensitive: the evidence file and the view
+			// must agree on the same parameter set regardless of the letter
+			// case an upstream listing or producer used.
+			if strings.EqualFold(a.Name, set) {
 				listed = true
 			}
 		}
@@ -158,9 +195,15 @@ func providerCell(set string, inv Inventory, usable map[string]bool, kat map[str
 	}
 }
 
-// tokenMechanismFor maps a parameter set to its PKCS#11 v3.2 mechanism.
+// tokenMechanismFor maps a parameter set to its PKCS#11 v3.2 mechanism. Each
+// parameter-set family maps to its own mechanism: SLH-DSA sets map to
+// CKM_SLH_DSA (OASIS pkcs11t.h 0x2e), which is a standard mechanism distinct
+// from CKM_ML_DSA, so a token's ML-DSA enumeration can never lend evidence to
+// an SLH row.
 func tokenMechanismFor(set string) string {
 	switch {
+	case strings.HasPrefix(set, "SLH-DSA"):
+		return "CKM_SLH_DSA"
 	case set == "ML-KEM-512", set == "ML-KEM-768", set == "ML-KEM-1024":
 		return "CKM_ML_KEM"
 	default:

@@ -20,6 +20,41 @@ commit. The queue moves forward only; missed days are never backfilled.
    output; provider/KAT measurements remain pending until a provider is
    available.
 
+## Migration preflight view FIPS 205 checkpoint (2026-12-16)
+
+- [x] Demand-first gate reviewed first: worktree clean, HEAD == origin/main,
+  the last three commits serve the same migration-decision chain
+  (provider evidence -> PKCS#11 token evidence -> preflight view). No provider
+  sprint residue, no resource-matrix continuation, no uncommitted changes.
+- [x] Work item: the preflight view was blind to the FIPS 205 SLH-DSA family
+  even though the committed provider evidence lists all twelve sets and the
+  matrix doc records them as deliberately-not-probed. An operator reading the
+  view could not distinguish "SLH-DSA not applicable on this host" from
+  "SLH-DSA listed by an active provider but not probed". Deliverable: twelve
+  SLH-DSA rows in the same fail-closed per-path ladder as the ML sets.
+- [x] Scope separation (deliberate): the hardware projection,
+  `ProbeUsability` and the evp_test KAT plan stay on the FIPS 203/204 ML-only
+  registry; only the preflight view gains the SLH family. An SLH row therefore
+  shows exactly what the producers bound and never a borrowed state.
+- [x] `pkg/pqc/preflight.go`: `preflightParameterSets()` (6 ML + 12 SLH in
+  committed-evidence spelling); provider matching is case-insensitive;
+  `tokenMechanismFor` maps SLH-DSA to `CKM_SLH_DSA` (OASIS PKCS#11 v3.2
+  0x2e), strictly separate from `CKM_ML_DSA`, so ML-DSA token evidence can
+  never lend a state to an SLH row. Pure correlation: zero new collection,
+  zero probing, zero resource use.
+- [x] Strict TDD: RED `undefined: preflightParameterSets` (13 preflight tests,
+  6 new SLH tests) -> GREEN. Gates re-run independently: `gofmt -l` empty,
+  `go vet ./...` clean, `go build ./...` clean, `git diff --check` clean,
+  `go test ./pkg/pqc -count=1` and `-race` pass; full `go test ./... -count=1`
+  green this run (the known `TestCompareAgainstOwnBaselineIsStable` flake
+  under the orphan `probe4` load did not trigger; threshold unchanged and
+  the observation remains open).
+- [ ] EP11/CCA token paths remain `unavailable` (no assigned CEX card): the
+  twelve SLH token rows report `CKM_SLH_DSA` unavailable honestly, matching
+  the recorded Soft-token enumeration.
+- [ ] 4 vCPU / 12 GB / 150 GB remains unproven; this change adds zero resource
+  consumption.
+
 ## Ordered work queue
 
 3. [x] Add a fail-closed KAT harness and execute pinned external FIPS 203/
