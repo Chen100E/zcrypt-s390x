@@ -61,6 +61,13 @@ jobs:
       - name: go test
         run: go test ./... -v
 
+      # The suite is mostly pure Go, but the codec, watch and exporter paths
+      # share state across goroutines and only the race detector catches a
+      # regression there. amd64 is where it can run: the detector needs cgo,
+      # and a GitHub-hosted runner cannot build cgo for linux/s390x.
+      - name: go test ./... -race
+        run: go test ./... -race
+
   build:
     name: Verify Multi-Arch Crypto Builds
     runs-on: ubuntu-latest
@@ -95,20 +102,27 @@ jobs:
           ls -lh bin/
 
   perf-regression:
-    name: Performance Regression (advisory)
+    name: Performance Regression (smoke gate, numbers advisory)
     runs-on: ubuntu-latest
-    # Advisory, not a gate. GitHub-hosted runners are shared VMs whose
-    # throughput varies by a factor of two between runs, and none of them are
-    # s390x. A hard failure here would fire on noise and on the architecture
-    # mismatch rather than on a real regression, which is worse than no check at
-    # all: it trains people to ignore the job.
+    # Two different things live in this job and they get different treatment.
     #
-    # What this job does check is that the whole regression machinery still
-    # works end to end -- that the baseline parses, the comparison runs, and the
-    # exit codes mean what the shell script expects. The actual numeric
-    # comparison is meaningful only on the reference machine, where
-    # scripts/check-regression.sh --strict is run deliberately.
-    continue-on-error: true
+    # The *numbers* are advisory. GitHub-hosted runners are shared VMs whose
+    # throughput varies by a factor of two between runs, none of them are
+    # s390x, and the baseline was captured on a 2-core z/VM guest. Comparing
+    # them directly would report a 15x "regression" on every push and train
+    # people to ignore the job, which is worse than not comparing at all. So
+    # only the comparison step carries continue-on-error.
+    #
+    # The *machinery* is a gate. The sweep is the most complex measurement path
+    # in the project; if it crashes, or the committed baseline stops parsing,
+    # that is a real defect on any architecture and this job must fail. That is
+    # why there is no job-level continue-on-error any more: it would have
+    # marked those failures green.
+    #
+    # The meaningful numeric comparison is run deliberately on the reference
+    # host with `scripts/check-regression.sh --strict`; there is no s390x
+    # hosted runner to run it here, and that gap is the argument for the
+    # permanent VM, not something worth hiding.
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -125,26 +139,19 @@ jobs:
         run: python3 scripts/validate-baseline.py docs/benchmarks/baseline.json
 
       - name: Run the regression comparison (advisory)
-        run: |
-          set +e
-          ./scripts/check-regression.sh --tolerance 20
-          STATUS=$?
-          set -e
-          case "$STATUS" in
-            0) echo "::notice::no regressions reported" ;;
-            1) echo "::warning::performance regressed beyond 20% (advisory; runner is not the reference machine)" ;;
-            2) echo "::warning::comparison could not be performed (expected: runner is amd64, baseline is s390x)" ;;
-            *) echo "::warning::unexpected exit status $STATUS" ;;
-          esac
-          # Deliberately exit 0: see the job comment.
-          exit 0
+        # Advisory: the runner is not the reference machine. See the job comment.
+        continue-on-error: true
+        run: ./scripts/check-regression.sh --tolerance 20
 
-      - name: Verify the sweep still runs
+      - name: Verify the sweep still runs (hard gate)
         run: |
-          # The sweep is the most complex measurement path in the project, so it
-          # gets a smoke run in CI even though the numbers are meaningless here.
-          # A crash or a validation failure would be a real defect.
-          ./zcrypt --sweep --sweep-scale 1 | head -40
+          # Hard gate: this step has no continue-on-error. The numbers are
+          # meaningless on an amd64 runner, but a crash, a validation failure
+          # or a non-zero exit is a real defect and fails the job.
+          ./zcrypt --sweep --sweep-scale 1 > sweep.out
+          head -40 sweep.out
+          test -s sweep.out
+          grep -q "AES-256-GCM" sweep.out
 
       - name: Upload regression report
         if: always()

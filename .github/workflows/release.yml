@@ -1,0 +1,89 @@
+name: Release
+
+# Cuts a GitHub release for every v* tag with the three linux binaries and a
+# CHECKSUMS.txt, so a reader can download, verify and run without a toolchain.
+#
+# Why cross-compiling is acceptable here: GitHub's hosted runners are amd64
+# only, and none of them is s390x. CGO_ENABLED=0 builds of this project are
+# pure-Go plus s390x assembly that the Go toolchain assembles itself, so the
+# same source and the same Go release produce the same s390x binary on either
+# machine. The published s390x asset is downloaded, checked against
+# CHECKSUMS.txt and executed on real z/VM hardware as part of the release
+# checklist -- that verification is the point of the permanent host request,
+# and it is documented in docs/benchmarks/ rather than assumed here.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to publish (e.g. v0.6.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build linux/{amd64,arm64,s390x} and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          # Pinned to the release the project is validated against, so the
+          # published binaries and the numbers in docs/benchmarks/ came from
+          # the same compiler.
+          go-version: '1.23.2'
+
+      - name: Cross-compile linux/amd64, linux/arm64, linux/s390x
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          mkdir -p dist
+          for arch in amd64 arm64 s390x; do
+            echo "::group::go build linux/$arch"
+            GOOS=linux GOARCH="$arch" go build -trimpath -v -ldflags "-s -w" \
+              -o "dist/zcrypt-linux-$arch" .
+            file "dist/zcrypt-linux-$arch"
+            echo "::endgroup::"
+          done
+
+      - name: Write CHECKSUMS.txt
+        run: |
+          cd dist
+          sha256sum zcrypt-linux-amd64 zcrypt-linux-arm64 zcrypt-linux-s390x > CHECKSUMS.txt
+          cat CHECKSUMS.txt
+
+      - name: Verify the artifacts are the right architecture
+        # Catches a build that silently produced host-arch binaries. The real
+        # functional check is `./zcrypt-linux-s390x --version` on ci17.
+        run: |
+          file dist/zcrypt-linux-s390x | grep -q 'ELF 64-bit MSB.*s390x' \
+            || { echo "s390x artifact is not a big-endian s390x ELF"; exit 1; }
+          file dist/zcrypt-linux-amd64 | grep -q 'ELF 64-bit LSB.*x86-64' \
+            || { echo "amd64 artifact is not an x86-64 ELF"; exit 1; }
+          file dist/zcrypt-linux-arm64 | grep -q 'ELF 64-bit LSB.*ARM aarch64' \
+            || { echo "arm64 artifact is not an aarch64 ELF"; exit 1; }
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: ZCrypt-s390x ${{ github.event.inputs.tag || github.ref_name }}
+          files: |
+            dist/zcrypt-linux-amd64
+            dist/zcrypt-linux-arm64
+            dist/zcrypt-linux-s390x
+            dist/CHECKSUMS.txt
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          generate_release_notes: true
