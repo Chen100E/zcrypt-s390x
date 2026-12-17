@@ -14,6 +14,13 @@
 #
 # Usage: scripts/compare-openssl.sh [output.md]
 #   With no argument the Markdown report goes to stdout.
+#
+# THIS SCRIPT TAKES ONE SAMPLE PER CELL. On a shared z/VM guest a single
+# sample can sit 1.9x (and in the worst cell seen, 23x) away from the median,
+# so the numbers it prints are a smoke check, not a measurement. For anything
+# that will be published or cited, use scripts/compare-openssl-stats.sh, which
+# runs the same measurement primitives repeatedly and interleaved and reports
+# median, min, max, n and spread.
 
 set -euo pipefail
 
@@ -219,6 +226,14 @@ Measured on the host that runs this repository's benchmark timer.
 
 "Hardware" means the CPACF instructions are live. "Software" means they are
 masked off, so the portable code paths run on the same CPU and the same kernel.
+
+**These are single samples, not measurements.** This report is a smoke check:
+it runs each cell once. On this host the same cell has been observed to move by
+up to 1.9x around its median within a session, and by up to 23x in the worst
+case, so do not quote a figure from this file. Run
+\`scripts/compare-openssl-stats.sh\` instead; it reports median, min, max, n and
+spread for the same matrix, and its output is what the committed documentation
+carries.
 
 ## AES-256-GCM
 

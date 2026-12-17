@@ -154,19 +154,22 @@ go build -tags purego -o zcrypt-sw .   # portable Go
 
 ### Measured throughput
 
-Machine: IBM z17, type `9175` model `ME1` (z/VM 7.3.0 guest), 2 cores,
-kernel `5.15.0-56-generic`, MSA-13. AES-256-GCM, 1 MB buffers:
+Machine: IBM z17, type `9175` model `ME1` (z/VM 7.3.0 guest), 2 vCPUs,
+kernel `5.15.0-56-generic`, MSA-13. AES-256-GCM, median of 7 runs of
+`./zcrypt -n 50`, range in parentheses:
 
 | Buffer | Encrypt (MB/s) | Decrypt (MB/s) |
 | ---: | ---: | ---: |
-| 1 KB | 6895.32 | 6522.36 |
-| 64 KB | 14078.58 | 13656.36 |
-| 1 MB | 11791.23 | 13270.24 |
+| 1 KB | 6,962 (6,726–7,236) | 6,534 (6,279–6,858) |
+| 64 KB | 13,768 (4,350–14,599) | 13,755 (6,545–14,875) |
+| 1 MB | 10,952 (6,336–13,221) | 13,193 (4,786–13,881) |
 
-The 1 MB row is the noisiest one in the run: the same binary measured 13,278 /
-13,647 MB/s in the `compare-openssl.sh` run from the same session, so the spread
-between the two committed reports is real run-to-run variance on a shared
-z/VM guest, not a different code path.
+Every row is a median with its observed min/max, because this host cannot do
+better: it is a 2-vCPU z/VM guest whose CPACF engines are shared with the rest
+of the machine. The 1 MB rows are the noisiest — 2.09x between min and max for
+encrypt, 2.90x for decrypt — and the 64 KB encrypt row had one sample land at
+4,350 against a 13,768 median. A single sample from this table is not a
+measurement; the range is.
 
 The dip at 1 MB relative to 64 KB is cache, not the instruction: 64 KB stays
 inside L1/L2, while 1 MB streams from L2/L3 and the per-iteration allocation
@@ -318,9 +321,9 @@ zcrypt_kernel_crypto_algorithms{kind="total"} 47
 zcrypt_kernel_crypto_algorithms{kind="hardware"} 30
 # HELP zcrypt_aes256gcm_encrypt_mbps AES-256-GCM seal throughput in MB/s, labelled by buffer size.
 # TYPE zcrypt_aes256gcm_encrypt_mbps gauge
-zcrypt_aes256gcm_encrypt_mbps{block_size="1024"} 6632.93
-zcrypt_aes256gcm_encrypt_mbps{block_size="65536"} 14474.30
-zcrypt_aes256gcm_encrypt_mbps{block_size="1048576"} 13314.64
+zcrypt_aes256gcm_encrypt_mbps{block_size="1024"} 6110.33
+zcrypt_aes256gcm_encrypt_mbps{block_size="65536"} 13503.23
+zcrypt_aes256gcm_encrypt_mbps{block_size="1048576"} 12519.22
 # HELP zcrypt_nist_vectors_passed 1 if every NIST known-answer vector (AES-256-GCM and SHA-2) matched bit-for-bit.
 # TYPE zcrypt_nist_vectors_passed gauge
 zcrypt_nist_vectors_passed 1
@@ -328,6 +331,11 @@ zcrypt_nist_vectors_passed 1
 # TYPE zcrypt_up gauge
 zcrypt_up 1
 ```
+
+Those throughput values are one scrape, not a measurement: each is a single
+benchmark run inside the collector, so it carries the same run-to-run spread the
+tables above document. Use them for trend detection between scrapes on the same
+host, not as absolute figures.
 
 A full scrape is 124 lines. Benchmarks are cached for five minutes by default —
 they are expensive and do not change second to second — so scraping every 15 s
@@ -369,34 +377,47 @@ software on the *same* machine, which is what the numbers below show.
 
 Full report: [`docs/benchmarks/hw-vs-sw-comparison-2026-12-17.md`](docs/benchmarks/hw-vs-sw-comparison-2026-12-17.md)
 
-| Algorithm | Implementation | Path | Throughput (MB/s) | Gain |
-| --- | --- | --- | ---: | ---: |
-| AES-256-GCM | OpenSSL | CPACF `KMA` | 13890.22 | — |
-| AES-256-GCM | OpenSSL | portable C | 138.78 | 100.1× |
-| AES-256-GCM | ZCrypt (seal) | CPACF `KMA` | 13278.67 | — |
-| AES-256-GCM | ZCrypt (seal) | portable Go | 62.36 | 212.9× |
-| AES-256-GCM | ZCrypt (open) | CPACF `KMA` | 13647.46 | — |
-| AES-256-GCM | ZCrypt (open) | portable Go | 66.17 | 206.2× |
-| SHA-256 | OpenSSL | CPACF `KIMD` | 4383.66 | — |
-| SHA-256 | OpenSSL | portable C | 273.91 | 16.0× |
-| SHA-256 | ZCrypt | CPACF `KIMD` | 4052.91 | — |
-| SHA-256 | ZCrypt | portable Go | 143.85 | 28.2× |
-| SHA-512 | OpenSSL | CPACF `KIMD` | 6752.29 | — |
-| SHA-512 | OpenSSL | portable C | 436.47 | 15.5× |
-| SHA-512 | ZCrypt | CPACF `KIMD` | 5067.97 | — |
-| SHA-512 | ZCrypt | portable Go | 212.65 | 23.8× |
+| Algorithm | Implementation | Path | Median (MB/s) | Range | n | Gain |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| AES-256-GCM | OpenSSL | CPACF `KMA` | 13,826 | 13,703–13,989 | 12 | — |
+| AES-256-GCM | OpenSSL | portable C | 139 | 138–140 | 12 | 99.4× |
+| AES-256-GCM | ZCrypt (seal) | CPACF `KMA` | 13,599 | 8,577–14,328 | 14 | — |
+| AES-256-GCM | ZCrypt (seal) | portable Go | 64.6 | 61.0–67.1 | 14 | 210.4× |
+| AES-256-GCM | ZCrypt (open) | CPACF `KMA` | 13,728 | 13,280–14,601 | 14 | — |
+| AES-256-GCM | ZCrypt (open) | portable Go | 65.4 | 63.6–67.6 | 14 | 210.0× |
+| SHA-256 | OpenSSL | CPACF `KIMD` | 4,380 | 4,356–4,420 | 12 | — |
+| SHA-256 | OpenSSL | portable C | 275 | 273–277 | 12 | 15.9× |
+| SHA-256 | ZCrypt | CPACF `KIMD` | 4,125 | 2,278–4,268 | 14 | — |
+| SHA-256 | ZCrypt | portable Go | 140 | 138–144 | 14 | 29.4× |
+| SHA-512 | OpenSSL | CPACF `KIMD` | 6,733 | 6,671–6,783 | 12 | — |
+| SHA-512 | OpenSSL | portable C | 438 | 434–441 | 12 | 15.4× |
+| SHA-512 | ZCrypt | CPACF `KIMD` | 6,604 | 6,211–6,881 | 14 | — |
+| SHA-512 | ZCrypt | portable Go | 209 | 206–215 | 14 | 31.6× |
 
-Measured 2026-12-17 with `scripts/compare-openssl.sh`; every figure is the
-script's own output, reproducible with one command.
+Medians over two interleaved sampling sessions on 2026-12-17; gain is
+median ÷ median within each column pair. `scripts/compare-openssl-stats.sh`
+produces this table and prints every raw sample beside it.
+
+The gains are the durable result and the absolute MB/s is not. This is a
+2-vCPU z/VM guest sharing CPACF engines with the rest of the machine: within
+this matrix the widest spread was 1.87× (ZCrypt SHA-256 1 MB: 2,278 to 4,268
+around a 4,125 median), and across everything measured today the worst cell was
+22.9×. The ratios survived that because both columns move together; a single
+sample of 2,300 MB/s for SHA-256 is the documented range, not a regression.
+
+An earlier revision of this table quoted one sample per cell. Twelve of its
+fourteen figures sit inside the ranges measured now; one — ZCrypt SHA-512 on
+1 MB at 5,067.97 — was 18% below the lowest of the 14 samples collected since,
+so it undersold the hardware rather than inflating it. The defect was never
+inflation, it was that a single draw has no range and cannot be reproduced. The
+figures here are medians over two interleaved sessions.
 
 The two hardware columns are the sanity check: both runtimes reached the same
 instructions, so what is left is per-call overhead rather than throughput. The
-gap is 4% for AES-256-GCM and 8% for SHA-256, but 25% for SHA-512 — Go's
-`crypto/sha512` block loop over `KIMD` carries more per-call cost than
-OpenSSL's, and this report states that instead of rounding it away. OpenSSL
-reuses one long-lived context across a 3-second `speed` run; ZCrypt allocates
-per iteration and measures from the Go side, including AEAD construction and
-the `cipher.AEAD` interface boundary.
+gap is 1.6% for AES-256-GCM seal, 6% for SHA-256 and 2% for SHA-512. OpenSSL
+reuses one long-lived context across a `speed` run; ZCrypt allocates per
+iteration and measures from the Go side, including AEAD construction and the
+`cipher.AEAD` interface boundary.
 
 The software columns are where the hardware shows its value — roughly two
 orders of magnitude for AES-GCM, one for the digests. AES gains most because
@@ -407,11 +428,12 @@ Reproduce with the script; it measures all four combinations itself rather than
 hardcoding anything:
 
 ```bash
-scripts/compare-openssl.sh docs/benchmarks/hw-vs-sw-comparison-2026-12-17.md
+scripts/compare-openssl-stats.sh 7 /tmp/hw-vs-sw.md
 ```
 
 It masks CPACF for OpenSSL via `OPENSSL_s390xcap="stfle:0:0:0:0"` and builds
-ZCrypt twice, with and without `-tags purego`.
+ZCrypt twice, with and without `-tags purego`. `scripts/compare-openssl.sh` is
+the one-sample version kept for a quick smoke check; its report says so itself.
 
 ---
 
@@ -532,12 +554,20 @@ determines which CPACF instruction you get — which determines the throughput.
 
 | Buffer | ECB enc/dec | CBC enc/dec | CTR enc/dec | GCM enc/dec |
 |-------:|------------:|------------:|------------:|------------:|
-| 1 KiB | 424 / 413 | 2,731 / 6,475 | 2,186 / 1,493 | **6,128 / 6,584** |
-| 64 KiB | 423 / 416 | 3,772 / 16,106 | 3,253 / 3,247 | **14,687 / 14,590** |
-| 1 MiB | 420 / 419 | 3,559 / 15,563 | 3,112 / 2,952 | **13,241 / 14,163** |
+| 1 KiB | 398 / 395 | 2,638 / 6,249 | 1,958 / 1,294 | **6,965 / 6,588** |
+| 64 KiB | 402 / 403 | 3,544 / 15,189 | 2,925 / 2,879 | **13,743 / 13,745** |
+| 1 MiB | 399 / 398 | 3,519 / 14,978 | 2,864 / 2,867 | **13,167 / 13,569** |
 
-MB/s. `./zcrypt` reproduces these; every row is verified by a round trip before
-its timing is counted.
+MB/s, median of 7 runs of `./zcrypt -n 50`. `./zcrypt` reproduces these; every
+row is verified by a round trip before its timing is counted.
+
+Medians hide real spread in this table — up to 8.5x for CBC 1 MiB decrypt
+(1,774 to 15,146) and 6.4x for CTR 1 KiB decrypt (253 to 1,620), because a
+short measurement that loses the CPU once lands far from the median. The
+ordering between modes is stable; the third digit is not. The mode comparison
+runs after the digest sweep and the GCM buffer table in the same process, so
+these medians sit lower than the isolated GCM numbers earlier in this README —
+that is session context, not a different code path.
 
 ### CTR is slower than CBC, and that is not a typo
 
@@ -552,7 +582,7 @@ inside the AES-GCM implementation, and only on machines below MSA-8.
 
 CBC, by contrast, calls `KMC` once for the whole buffer. The chaining happens
 on-chip, the CPU never touches the data, and decrypt handles the entire buffer in
-a single instruction — which is why CBC decrypt at 16,106 MB/s is the fastest
+a single instruction — which is why CBC decrypt at 15,189 MB/s is the fastest
 number in the table.
 
 The practical consequence: if you are choosing a mode on this platform and you
@@ -592,14 +622,19 @@ before either is timed.
 
 | Variant | Pure Go | CPACF (AF_ALG) | Speedup |
 |---------|--------:|---------------:|--------:|
-| SHA3-224 | 68.9 | 9,113 | **132×** |
-| SHA3-256 | 66.2 | 8,776 | **133×** |
-| SHA3-384 | 50.2 | 8,480 | **169×** |
-| SHA3-512 | 34.4 | 7,317 | **213×** |
+| SHA3-224 | 68.0 | 8,771 | **129×** |
+| SHA3-256 | 63.7 | 8,409 | **132×** |
+| SHA3-384 | 48.5 | 8,044 | **166×** |
+| SHA3-512 | 33.6 | 7,223 | **215×** |
 
-MB/s. The speedup grows with digest size because a bigger digest means a smaller
-sponge rate, so the software permutation runs more rounds per byte while the
-hardware instruction's cost is nearly flat.
+MB/s, medians of 7 runs of `./zcrypt -n 50`. Observed ranges, because this host
+cannot do better: pure Go 55.9–68.6 for SHA3-256, and the AF_ALG column
+5,989–8,874 — the hardware column swings up to 1.7x (SHA3-512: 4,382 to 7,298)
+because it is a socket round trip per call on a shared guest. The speedup grows
+with digest size because a bigger digest means a smaller sponge rate, so the
+software permutation runs more rounds per byte while the hardware instruction's
+cost is nearly flat; that ordering is stable even though the individual numbers
+are not.
 
 ### Two details that are the whole difficulty of SHA-3 on a big-endian machine
 
@@ -645,14 +680,15 @@ mistake is not being made.
 
 | Variant | Rate | Pure Go | Digest squeezed |
 | --- | ---: | ---: | ---: |
-| SHAKE128 | 168 B | 87.3 MB/s | 32 B |
-| SHAKE256 | 136 B | 70.1 MB/s | 64 B |
-| *SHA3-256, for comparison* | 136 B | *69.9 MB/s* | *32 B* |
+| SHAKE128 | 168 B | 77.3 MB/s (68.5–78.6) | 32 B |
+| SHAKE256 | 136 B | 63.9 MB/s (62.7–65.3) | 64 B |
+| *SHA3-256, for comparison* | 136 B | *63.7 MB/s (55.9–65.7)* | *32 B* |
 
-SHAKE256 lands within 0.4% of SHA3-256, which is the structural check that the
-refactor did not change the sponge: same rate, same permutation, same work per
-byte. SHAKE128 is faster for the same reason SHA3-224 is faster than SHA3-256 —
-a wider rate means fewer permutations per byte.
+Medians of 7 runs. SHAKE256 lands within 0.4% of SHA3-256, which is the
+structural check that the refactor did not change the sponge: same rate, same
+permutation, same work per byte. SHAKE128 is faster for the same reason
+SHA3-224 is faster than SHA3-256 — a wider rate means fewer permutations per
+byte.
 
 ### The hardware has it; the kernel does not expose it
 
@@ -737,30 +773,32 @@ Measured with a 32-byte key, MB/s:
 
 | Variant | Message | Pure Go | CPACF (AF_ALG) | HW/SW |
 | --- | ---: | ---: | ---: | ---: |
-| HMAC-SHA-256 | 1 KiB | 1,775 | 370 | 0.21× |
-| HMAC-SHA-256 | 64 KiB | 3,792 | 3,407 | 0.90× |
-| HMAC-SHA-512 | 1 KiB | 1,845 | 370 | 0.20× |
-| HMAC-SHA-512 | 64 KiB | 6,082 | 4,937 | 0.81× |
+| HMAC-SHA-256 | 1 KiB | 1,696 (1,642–1,766) | 382 (358–398) | 0.23× |
+| HMAC-SHA-256 | 64 KiB | 4,123 (4,062–4,127) | 3,442 (2,920–3,458) | 0.83× |
+| HMAC-SHA-512 | 1 KiB | 1,926 (1,720–1,973) | 390 (230–404) | 0.20× |
+| HMAC-SHA-512 | 64 KiB | 6,280 (6,260–6,301) | 5,040 (4,063–5,084) | 0.80× |
 
-The hardware column is real KMAC, not a software fallback: the sums match the
-reference implementation on every RFC 4231 case. The shape is the surprise. At
-1 KiB the AF_ALG path runs at about 370 MB/s, below the in-process software
-path, because each MAC pays a socket bind, a key installation and a finalise
-round trip. At 64 KiB the per-call cost is amortised and the gap narrows to
-10-20%, but the hardware path still does not overtake the software one at these
-sizes. Reaching KMAC without the syscall boundary would need a direct in-process
-caller; the project does not have one, so it reports the AF_ALG number rather
-than extrapolating a speedup.
+MB/s, medians of 7 runs. The hardware column is real KMAC, not a software
+fallback: the sums match the reference implementation on every RFC 4231 case.
+The shape is the surprise. At 1 KiB the AF_ALG path runs at about 380 MB/s,
+below the in-process software path, because each MAC pays a socket bind, a key
+installation and a finalise round trip. At 64 KiB the per-call cost is amortised
+and the gap narrows to 17–20%, but the hardware path still does not overtake the
+software one at these sizes. Reaching KMAC without the syscall boundary would
+need a direct in-process caller; the project does not have one, so it reports the
+AF_ALG number rather than extrapolating a speedup.
 
 ### AES-CMAC: the kernel does not expose it
 
 AES-CMAC is implemented in pure Go against NIST SP 800-38B, with the
 publication's known-answer vectors and the subkey derivation checked before any
-timing runs. Measured throughput at 64 KiB is about 190 MB/s:
+timing runs. Measured throughput at 64 KiB is 86 MB/s median over 7 runs, but
+that figure is the least stable in this document: the samples ran 71 to 136 MB/s
+(1.9×) because the tag is small relative to the per-call cost:
 
 | Implementation | Path | Throughput (MB/s) |
 | --- | --- | ---: |
-| CMAC-AES-256 | pure Go (SP 800-38B) | ~190 @ 64 KiB |
+| CMAC-AES-256 | pure Go (SP 800-38B) | 86 @ 64 KiB (71–136, n=7) |
 | CMAC-AES-256 | AF_ALG `cmac(aes)` | unavailable (ENOENT) |
 
 The AF_ALG path deliberately reports failure rather than a number. On this 5.15
@@ -789,14 +827,25 @@ reports MSA-13, so every curve below takes the hardware path.
 
 | Curve | Algorithm | Sign | Verify | Sign µs | Verify µs | KDSA codes |
 |-------|-----------|-----:|-------:|--------:|----------:|-----------:|
-| P-256 | ECDSA | **46,425/s** | 20,774/s | 21.5 | 48.1 | 9 / 1 |
-| P-384 | ECDSA | 26,870/s | 10,498/s | 37.2 | 95.3 | 10 / 2 |
-| P-521 | ECDSA | 18,184/s | 6,393/s | 55.0 | 156.4 | 11 / 3 |
-| Ed25519 | EdDSA | 17,985/s | 6,550/s | 55.6 | 152.7 | 32 / 33 |
+| P-256 | ECDSA | **36,268/s** | 20,474/s | 27.6 | 48.8 | 9 / 1 |
+| P-384 | ECDSA | 20,809/s | 10,368/s | 48.1 | 96.5 | 10 / 2 |
+| P-521 | ECDSA | 13,275/s | 6,225/s | 75.3 | 160.6 | 11 / 3 |
+| Ed25519 | EdDSA | 17,582/s | 6,421/s | 56.9 | 155.7 | 32 / 33 |
 
-The P-256 sign rate independently matches `openssl speed ecdsap256` on the same
-host (62,305 sign/s), which is the cross-check that the Go path is issuing KDSA
-rather than falling back to `big.Int`.
+Medians of 7 runs of `./zcrypt -n 50`. These are the least reproducible numbers
+in this document: P-256 sign ranged 28,562–48,593/s (1.70×) and P-384 sign
+16,575–26,992/s (1.63×), because a signature is a fixed small amount of work and
+the measurement window is short. One P-256 verify sample landed at 897/s against
+a 20,474 median — a single descheduling event, not a slow path. Treat the
+ordering (P-256 > P-384 > P-521, Ed25519 between) as the finding and the rates
+as approximate.
+
+The P-256 sign rate is in the same range as `openssl speed ecdsap256` on the
+same host (60,791–62,765 sign/s over five 1-second runs, median 62,172; verify
+21,741–22,052). OpenSSL is consistently faster here because it reuses one key
+and one digest across the whole `speed` run while `SignBenchmark` calls
+`ecdsa.Sign` with a fresh random nonce through the full Go API per iteration —
+but both are issuing KDSA, which is the point of the cross-check.
 
 ### The function codes are not symmetric
 
@@ -820,7 +869,7 @@ That does not mean the numbers above are software. KDSA issues directly from
 driver to exist. The report says both things rather than implying hardware
 acceleration for every operation.
 
-Ed25519 shows `kdsa=false` while still signing at 17,985/s, and the reason is
+Ed25519 shows `kdsa=false` while still signing at about 17,600/s, and the reason is
 visible in the raw bitmap:
 
 ```
@@ -855,8 +904,8 @@ throughput:
 
 | Source | Throughput | Note |
 |--------|-----------:|------|
-| `crypto/rand` | 389 MB/s | Go ChaCha20 DRBG, not PRNO |
-| `/dev/hwrng` | 0.5–2.3 MB/s | CPACF TRNG, root-only, 32-byte driver reads; rate varies with TRNG load |
+| `crypto/rand` | 385 MB/s (190–422, n=7) | Go ChaCha20 DRBG, not PRNO |
+| `/dev/hwrng` | 0.5 MB/s median (0.47–2.29, n=7) | CPACF TRNG, root-only, 32-byte driver reads; rate varies with TRNG load |
 | `entropy_avail` | 256/256 bits | pool full; `getrandom(2)` will not block |
 
 ### Randomness smoke tests
@@ -895,26 +944,33 @@ smallest buffer that reaches 90% of peak.
 
 | Algorithm | 64 B | 1 KiB | 4 KiB | 64 KiB | 4 MiB | Peak | Knee |
 |-----------|-----:|------:|------:|-------:|------:|-----:|-----:|
-| AES-256-GCM | 702 | 7,066 | 13,854 | **14,249** | 13,523 | 14,249 @ 64 KiB | **4 KiB** |
-| SHA-256 | 341 | 2,602 | 3,701 | 4,197 | 4,196 | 4,239 @ 256 KiB | **16 KiB** |
-| SHA3-256 (pure Go) | 30 | 65 | 67 | **70** | 70 | 70 @ 64 KiB | **256 B** |
+| AES-256-GCM | 664 | 6,886 | 13,485 | 13,657 | 9,427 | 14,164 @ 16 KiB | **4 KiB** |
+| SHA-256 | 316 | 2,485 | 3,655 | 4,094 | 4,107 | 4,124 @ 256 KiB | **16 KiB** |
+| SHA3-256 (pure Go) | 28 | 58.5 | 61.4 | 63.3 | 62.6 | 63.3 @ 64 KiB | **256 B** |
 
-MB/s. Full curves, per-point iteration counts and method notes in
+MB/s, medians of 5 runs of `./zcrypt --sweep --sweep-scale 3`. Full curves,
+per-point iteration counts and method notes in
 [`docs/benchmarks/buffer-size-sweep.md`](./docs/benchmarks/buffer-size-sweep.md).
+
+The 4 MiB AES column is where the noise is worst: 2,676 to 14,108 MB/s across
+five runs (5.3×), because 4 MiB is measured in 9–12 iterations and one
+descheduling event costs a third of the sample. The knee positions are stable
+across runs; the far-right column is not, which is why it is a median with a
+range quoted here rather than a headline.
 
 ### Reading the knees
 
 - **AES-GCM turns over at 4 KiB.** Below it, a single KMA instruction is issuing
   on a buffer shorter than the pipeline is tuned for, and the fixed per-call cost
   has not been amortised. Above it the curve is flat within noise to 4 MiB. An
-  application sealing 16 KiB TLS records is already at 97% of peak; one sealing
+  application sealing 16 KiB TLS records is already at peak; one sealing
   1 KiB messages is leaving 2× on the table purely to per-call overhead.
 - **SHA-256 needs 16 KiB**, four times more than AES. A hash is inherently
   serial, so there is no parallelism to hide the setup behind.
 - **Pure-Go SHA3-256 turns over at 256 B**, far earlier, because its cost is
   almost entirely arithmetic — there is no instruction dispatch to amortise. The
-  whole curve sits between 30 and 70 MB/s, which is the correct shape for a
-  software permutation and why the hardware path's 133× matters.
+  whole curve sits between 27 and 64 MB/s, which is the correct shape for a
+  software permutation and why the hardware path's 132× matters.
 
 No crossovers appear within the ladder: the ordering of these three primitives is
 fixed by which CPACF instruction backs each, not by buffer size.
@@ -1090,8 +1146,10 @@ Go 1.23.2. CPACF hardware path confirmed via `/proc/crypto` (`aes-s390` prio 300
 [`docs/benchmarks/nist-vectors-2026-12-17.md`](docs/benchmarks/nist-vectors-2026-12-17.md)
 (known-answer vectors).
 
-**Measured:** AES-256-GCM ~13,670 MB/s encrypt / ~14,110 MB/s decrypt at 1 MB
-buffers; ~100× faster than the portable C path under OpenSSL.
+**Measured:** AES-256-GCM 13,599 MB/s encrypt / 13,728 MB/s decrypt at 1 MB
+buffers (medians, n=14, ranges 8,577–14,328 and 13,280–14,601); ~210× faster
+than the portable Go path and ~99× faster than the portable C path under
+OpenSSL.
 
 ---
 
