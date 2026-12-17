@@ -1,0 +1,4 @@
+# Maps the machine-set login name (used on a couple of commits because of a
+# default git user.name on that host) onto the human identity with the same
+# email. Display-only: commit SHAs are unchanged.
+Chen Baiyi <2332869185@qq.com> {{PERSON_rtbq6kl}} <2332869185@qq.com>
