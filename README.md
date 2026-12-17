@@ -59,7 +59,7 @@ unverified.
             +-----------------------+-----------------------+
             |                                               |
      [CPACF Detector]                                [Crypto Engine]
-  - Discovers z15/z16/z17 facilities               - Hardware SHA-256 / SHA-512
+  - Discovers IBM Z facilities               - Hardware SHA-256 / SHA-512
   - Reads STFLE bits + CPACF Query                 - NIST Vector Bit-Exactness
             |                                               |
             +-----------------------+-----------------------+
@@ -164,7 +164,7 @@ kernel `5.15.0-56-generic`, MSA-13. AES-256-GCM, 1 MB buffers:
 | 1 MB | 11791.23 | 13270.24 |
 
 The 1 MB row is the noisiest one in the run: the same binary measured 13,278 /
-13,647 MB/s in the `compare-openssl.sh` run twenty seconds later, so the spread
+13,647 MB/s in the `compare-openssl.sh` run from the same session, so the spread
 between the two committed reports is real run-to-run variance on a shared
 z/VM guest, not a different code path.
 
