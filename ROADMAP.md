@@ -119,7 +119,9 @@ commit. The queue moves forward only; missed days are never backfilled.
 ## Hardware-binding evidence (2026-12-12)
 
 - [x] Surface hardware binding as a first-class inventory section with its own vocabulary, so a provider/vector result is never read as silicon support: `hardware.classical[]` (verdict from the `/proc/crypto` driver election, with priority and alternatives), `hardware.pqc[]` (always `software_only`, with the CPACF instruction-set reason), and `hardware.cpacf` (MSA ladder from the `facilities` line).
-- [x] ci17 measurement: MSA-12 facilities, 30/47 kernel algorithms hardware-dispatched, 14 classical layers `hardware_bound` (13 CPACF + `crc32c` on the vector facility), 6/6 PQC parameter sets `software_only`, 0 promoted.
+- [x] ci17 measurement: MSA-12 from the `facilities` line alone (bit 86), MSA-13
+  once the CPACF `KMA` Query is consulted (function code 127, Query
+  Authentication Information; MSA-13 has no facility bit), 30/47 kernel algorithms hardware-dispatched, 14 classical layers `hardware_bound` (13 CPACF + `crc32c` on the vector facility), 6/6 PQC parameter sets `software_only`, 0 promoted.
 - [x] Software-baseline control with `OPENSSL_s390xcap=stfle:0:0:0:0`: AES-256-GCM 12,656,573 kB/s vs 138,537 kB/s at 16 KiB blocks (91.4x), same 18.00 s wall, 7.3 MiB peak RSS. Recorded in `docs/evidence/native-provider/hardware-binding-openssl-3.5.10.json` and the baseline-control files under the workload tree.
 - [x] Fixed the interesting-algorithm list to name the kernel algorithm `crc32c` rather than its driver `crc32-vx`, which had produced a phantom `unavailable` layer.
 - [ ] This section does not change the capacity picture: the full inventory run costs 0.25-2 s wall and ~6.6 MiB peak RSS. 4 vCPU / 12 GB / 150 GB remain unproven.

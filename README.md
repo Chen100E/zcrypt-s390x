@@ -1,24 +1,7 @@
-
-## Native OpenSSL provider evidence
-
-The ci17 provider sprint builds OpenSSL 3.5.10 (the current 3.5 LTS patch release), the latest supported OpenSSL 4.1.1 series and the 4.0 patch line 4.0.4, and GNU Make 4.4.1 entirely under `/root/ci17-crypto-workloads/native-openssl`; it does not replace system OpenSSL, libcrypto, modules, or trust configuration. The default provider advertises ML-KEM-512/768/1024 and ML-DSA-44/65/87, and the official OpenSSL `evp_test` ACVP-derived files execute exact keygen, encapsulation/decapsulation, signature-generation, and signature-verification vectors. Capability listing is kept separate from usable/KAT evidence. `cmd/pqc-capability` now measures `usable` directly by running a bounded ML-KEM encapsulation/decapsulation and ML-DSA sign/verify round trip against the binary it is pointed at (`-usability`, on by default) and promotes a state only when that round trip completes. With `-kat-plan <plan>`, the same command executes the official `evp_test` jobs and binds them into the inventory as `kat[]`: a parameter set reaches `kat_pass` only when the vectors ran on the provider under test, its checksum-pinned fixture actually covers that set, and the set was already `usable`. A third-party software ACVP implementation is reported as `kat_ignored`, never as provider or hardware evidence.
-
-The inventory also carries a separate `hardware` section, because "runs the standard vectors" and "runs in silicon" are different claims. Each measured primitive gets a `hardware_bound` / `software_only` / `unavailable` verdict taken from the driver the kernel actually elected in `/proc/crypto`, together with the CPACF facility ladder from `/proc/cpuinfo` `facilities`. On ci17 the classical primitives are CPACF- or vector-bound (AES-GCM at priority 900, SHA-2/SHA-3, GHASH, CRC32C), while all six ML-KEM/ML-DSA parameter sets are `software_only`: z/Architecture defines no PQC instruction, so a `kat_pass` on this host is software execution and can never be read as PQC hardware support.
-
-Reproduce the recorded native matrix on ci17:
-
-```bash
-/root/zcrypt-s390x/scripts/reproduce-native-provider.sh
-```
-
-Evidence, checksums, timing/resource records, strict TAP adapter, and the system OpenSSL 3.0.2 comparison are documented in [`docs/native-provider-matrix.md`](docs/native-provider-matrix.md). This is provider software evidence, not CPACF-PQC or FIPS certification.
 # ZCrypt-s390x 🔐
 
-[![Multi-Arch Crypto CI](https://github.com/Chen100E/zcrypt-s390x/actions/workflows/ci.yml/badge.svg)](Chen100E/zcrypt-s390x/actions/workflows/ci.yml)
-[![Go Report Card](https://img.shields.io/badge/Go-1.22+-blue.svg)](https://golang.org)
+[![Multi-Arch Crypto CI](https://github.com/Chen100E/zcrypt-s390x/actions/workflows/ci.yml/badge.svg)](https://github.com/Chen100E/zcrypt-s390x/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Architecture](https://img.shields.io/badge/Architecture-IBM%20s390x%20(Big--Endian)-purple.svg)]()
-[![Hardware CPACF](https://img.shields.io/badge/Hardware-IBM%20CPACF%20%2F%20MSA-red.svg)]()
 
 **ZCrypt-s390x** is an open-source hardware-accelerated cryptographic benchmark and zero-copy packet serialization verification suite designed specifically for **IBM Z and LinuxONE (`s390x`)** mainframes.
 
@@ -36,6 +19,36 @@ Many open-source cryptographic libraries and distributed data systems written fo
 
 ---
 
+## 🎯 Why s390x specifically
+
+Three properties of this architecture matter for a crypto test bed, and no other
+architecture that Go supports has all three:
+
+1. **Cryptography is an instruction, not a library call.** `KM`, `KMC`, `KMCTR`,
+   `KMA`, `KIMD`, `KLMD`, `KDSA` and `PCKMO` run on the core's crypto
+   co-processor. There is no separate card to configure, no DMA ring, no queue:
+   the same C or Go statement is either one instruction or a few thousand ALU
+   rounds, and the difference is measurable from a single process.
+2. **It is big-endian, and it is the only big-endian Linux architecture Go
+   still supports.** On a little-endian host a missing byte swap is often
+   cancelled by a second swap somewhere else in the stack. On s390x there is
+   nothing to cancel it, so an endianness bug becomes a wrong digest or a
+   rejected tag immediately — which is exactly the bug class this repo exists to
+   catch, in `binary.BigEndian` framing, in the digest state that `KIMD`/`KLMD`
+   read back out of the parameter block, and in the 32-bit counter that turns a
+   non-96-bit GCM IV into `J0`.
+3. **The kernel's s390x crypto drivers are a separate code path from the generic
+   ones.** `aes-s390`, `gcm-aes-s390`, `sha256-s390`, `ghash-s390` and their
+   siblings are what dm-crypt, kTLS, IPsec and `AF_ALG` users actually get. A
+   change that silently drops their priority regresses every encrypted write on
+   the box, and it is invisible on any other architecture.
+
+The practical consequence: s390x is the cheapest place to prove that a crypto
+stack really uses the hardware it claims, and the most expensive place to leave
+unverified.
+
+---
+
 ## 📋 Architecture Overview
 
 ```
@@ -46,8 +59,8 @@ Many open-source cryptographic libraries and distributed data systems written fo
             +-----------------------+-----------------------+
             |                                               |
      [CPACF Detector]                                [Crypto Engine]
-  - Discovers IBM z15/z16 model                   - Hardware SHA-256 / SHA-512
-  - Inspects MSA1-MSA9 flags                      - NIST Vector Bit-Exactness
+  - Discovers z15/z16/z17 facilities               - Hardware SHA-256 / SHA-512
+  - Reads STFLE bits + CPACF Query                 - NIST Vector Bit-Exactness
             |                                               |
             +-----------------------+-----------------------+
                                     |
@@ -63,7 +76,7 @@ Many open-source cryptographic libraries and distributed data systems written fo
 
 ### 1. Build and Run
 ```bash
-go build -o zcrypt main.go
+go build -o zcrypt .   # the main package is several files
 ./zcrypt
 ```
 
@@ -71,6 +84,11 @@ go build -o zcrypt main.go
 ```bash
 ./zcrypt -verify
 ```
+
+Nine suites, **58/58 counted vectors bit-exact** on this host, including the
+`KIMD`-fed SHA-3/SHAKE digests and the GCM non-96-bit-IV path that has to build
+`J0` through GHASH. The full transcript and the per-suite table are in
+[`docs/benchmarks/nist-vectors-2026-12-17.md`](docs/benchmarks/nist-vectors-2026-12-17.md).
 
 ### 3. Structured JSON Export
 ```bash
@@ -136,14 +154,19 @@ go build -tags purego -o zcrypt-sw .   # portable Go
 
 ### Measured throughput
 
-Machine: IBM LinuxONE, type `9175`, 2 cores, kernel `5.15.0-56-generic`,
-MSA-13. AES-256-GCM, 1 MB buffers:
+Machine: IBM z17, type `9175` model `ME1` (z/VM 7.3.0 guest), 2 cores,
+kernel `5.15.0-56-generic`, MSA-13. AES-256-GCM, 1 MB buffers:
 
 | Buffer | Encrypt (MB/s) | Decrypt (MB/s) |
 | ---: | ---: | ---: |
-| 1 KB | 6830.61 | 6230.08 |
-| 64 KB | 14630.76 | 14863.90 |
-| 1 MB | 13669.55 | 14112.63 |
+| 1 KB | 6895.32 | 6522.36 |
+| 64 KB | 14078.58 | 13656.36 |
+| 1 MB | 11791.23 | 13270.24 |
+
+The 1 MB row is the noisiest one in the run: the same binary measured 13,278 /
+13,647 MB/s in the `compare-openssl.sh` run twenty seconds later, so the spread
+between the two committed reports is real run-to-run variance on a shared
+z/VM guest, not a different code path.
 
 The dip at 1 MB relative to 64 KB is cache, not the instruction: 64 KB stays
 inside L1/L2, while 1 MB streams from L2/L3 and the per-iteration allocation
@@ -344,31 +367,36 @@ The interesting comparison is not this project against OpenSSL — on s390x both
 end up in the same `KMA` and `KIMD` instructions. It is hardware against
 software on the *same* machine, which is what the numbers below show.
 
-Full report: [`docs/benchmarks/hw-vs-sw-comparison.md`](docs/benchmarks/hw-vs-sw-comparison.md)
+Full report: [`docs/benchmarks/hw-vs-sw-comparison-2026-12-17.md`](docs/benchmarks/hw-vs-sw-comparison-2026-12-17.md)
 
 | Algorithm | Implementation | Path | Throughput (MB/s) | Gain |
 | --- | --- | --- | ---: | ---: |
-| AES-256-GCM | OpenSSL | CPACF `KMA` | 13869.20 | — |
-| AES-256-GCM | OpenSSL | portable C | 138.78 | 99.9× |
-| AES-256-GCM | ZCrypt (seal) | CPACF `KMA` | 13717.78 | — |
-| AES-256-GCM | ZCrypt (seal) | portable Go | 65.61 | 209.1× |
-| AES-256-GCM | ZCrypt (open) | CPACF `KMA` | 14543.85 | — |
-| AES-256-GCM | ZCrypt (open) | portable Go | 65.84 | 220.9× |
-| SHA-256 | OpenSSL | CPACF `KIMD` | 4383.91 | — |
-| SHA-256 | OpenSSL | portable C | 274.02 | 16.0× |
-| SHA-256 | ZCrypt | CPACF `KIMD` | 4345.05 | — |
-| SHA-256 | ZCrypt | portable Go | 147.86 | 29.4× |
-| SHA-512 | OpenSSL | CPACF `KIMD` | 6697.94 | — |
-| SHA-512 | OpenSSL | portable C | 437.64 | 15.3× |
-| SHA-512 | ZCrypt | CPACF `KIMD` | 6877.15 | — |
-| SHA-512 | ZCrypt | portable Go | 217.74 | 31.6× |
+| AES-256-GCM | OpenSSL | CPACF `KMA` | 13890.22 | — |
+| AES-256-GCM | OpenSSL | portable C | 138.78 | 100.1× |
+| AES-256-GCM | ZCrypt (seal) | CPACF `KMA` | 13278.67 | — |
+| AES-256-GCM | ZCrypt (seal) | portable Go | 62.36 | 212.9× |
+| AES-256-GCM | ZCrypt (open) | CPACF `KMA` | 13647.46 | — |
+| AES-256-GCM | ZCrypt (open) | portable Go | 66.17 | 206.2× |
+| SHA-256 | OpenSSL | CPACF `KIMD` | 4383.66 | — |
+| SHA-256 | OpenSSL | portable C | 273.91 | 16.0× |
+| SHA-256 | ZCrypt | CPACF `KIMD` | 4052.91 | — |
+| SHA-256 | ZCrypt | portable Go | 143.85 | 28.2× |
+| SHA-512 | OpenSSL | CPACF `KIMD` | 6752.29 | — |
+| SHA-512 | OpenSSL | portable C | 436.47 | 15.5× |
+| SHA-512 | ZCrypt | CPACF `KIMD` | 5067.97 | — |
+| SHA-512 | ZCrypt | portable Go | 212.65 | 23.8× |
 
-The two hardware columns agree to within a few percent, which is the sanity
-check: both runtimes reached the same instructions, so the residual gap is
-per-call overhead rather than throughput. OpenSSL reuses one long-lived context
-across a 3-second `speed` run; ZCrypt allocates per iteration and measures from
-the Go side, including AEAD construction and the `cipher.AEAD` interface
-boundary.
+Measured 2026-12-17 with `scripts/compare-openssl.sh`; every figure is the
+script's own output, reproducible with one command.
+
+The two hardware columns are the sanity check: both runtimes reached the same
+instructions, so what is left is per-call overhead rather than throughput. The
+gap is 4% for AES-256-GCM and 8% for SHA-256, but 25% for SHA-512 — Go's
+`crypto/sha512` block loop over `KIMD` carries more per-call cost than
+OpenSSL's, and this report states that instead of rounding it away. OpenSSL
+reuses one long-lived context across a 3-second `speed` run; ZCrypt allocates
+per iteration and measures from the Go side, including AEAD construction and
+the `cipher.AEAD` interface boundary.
 
 The software columns are where the hardware shows its value — roughly two
 orders of magnitude for AES-GCM, one for the digests. AES gains most because
@@ -379,7 +407,7 @@ Reproduce with the script; it measures all four combinations itself rather than
 hardcoding anything:
 
 ```bash
-scripts/compare-openssl.sh docs/benchmarks/hw-vs-sw-comparison.md
+scripts/compare-openssl.sh docs/benchmarks/hw-vs-sw-comparison-2026-12-17.md
 ```
 
 It masks CPACF for OpenSSL via `OPENSSL_s390xcap="stfle:0:0:0:0"` and builds
@@ -416,7 +444,9 @@ numbering, where bit 0 is the leftmost bit of the 192-bit facility list, and are
 cross-checked against IBM s390-tools `cpacfinfo`, `OPENSSL_s390xcap(7)` and the
 Go runtime's `internal/cpu/cpu_s390x.go`.
 
-On this host `STFLE` reports the full chain through MSA-13:
+On this host the `STFLE` bits plus the `CPACF` Query bitmaps resolve to
+MSA-13 — bit 86 gives MSA-12, and the `KMA` Query reports function code 127
+(Query Authentication Information), which is MSA-13:
 
 ```
 Hardware CPACF  : true | Max MSA Level: MSA-13
@@ -961,13 +991,69 @@ nothing. A tick takes about 18 ms at scale 1.
 
 ---
 
+## Native OpenSSL provider evidence
+
+The ci17 provider sprint builds OpenSSL 3.5.10 (the current 3.5 LTS patch release), the latest supported OpenSSL 4.1.1 series and the 4.0 patch line 4.0.4, and GNU Make 4.4.1 entirely under `/root/ci17-crypto-workloads/native-openssl`; it does not replace system OpenSSL, libcrypto, modules, or trust configuration. The default provider advertises ML-KEM-512/768/1024 and ML-DSA-44/65/87, and the official OpenSSL `evp_test` ACVP-derived files execute exact keygen, encapsulation/decapsulation, signature-generation, and signature-verification vectors. Capability listing is kept separate from usable/KAT evidence. `cmd/pqc-capability` now measures `usable` directly by running a bounded ML-KEM encapsulation/decapsulation and ML-DSA sign/verify round trip against the binary it is pointed at (`-usability`, on by default) and promotes a state only when that round trip completes. With `-kat-plan <plan>`, the same command executes the official `evp_test` jobs and binds them into the inventory as `kat[]`: a parameter set reaches `kat_pass` only when the vectors ran on the provider under test, its checksum-pinned fixture actually covers that set, and the set was already `usable`. A third-party software ACVP implementation is reported as `kat_ignored`, never as provider or hardware evidence.
+
+The inventory also carries a separate `hardware` section, because "runs the standard vectors" and "runs in silicon" are different claims. Each measured primitive gets a `hardware_bound` / `software_only` / `unavailable` verdict taken from the driver the kernel actually elected in `/proc/crypto`, together with the CPACF facility ladder from `/proc/cpuinfo` `facilities`. On ci17 the classical primitives are CPACF- or vector-bound (AES-GCM at priority 900, SHA-2/SHA-3, GHASH, CRC32C), while all six ML-KEM/ML-DSA parameter sets are `software_only`: z/Architecture defines no PQC instruction, so a `kat_pass` on this host is software execution and can never be read as PQC hardware support.
+
+Reproduce the recorded native matrix on ci17:
+
+```bash
+/root/zcrypt-s390x/scripts/reproduce-native-provider.sh
+```
+
+Evidence, checksums, timing/resource records, strict TAP adapter, and the system OpenSSL 3.0.2 comparison are documented in [`docs/native-provider-matrix.md`](docs/native-provider-matrix.md). This is provider software evidence, not CPACF-PQC or FIPS certification.
+
+---
+
+## 🖥️ Validated host
+
+Every number in this README comes from one machine. The machine is part of the
+claim, so it is read from the host rather than from a datasheet:
+
+| Property | Value | Source |
+| --- | --- | --- |
+| System | IBM z17, machine type `9175`, model `ME1`, capacity model `702` | `/proc/sysinfo` |
+| Hypervisor | z/VM 7.3.0 (guest) | `lscpu` |
+| CPUs | 2 configured of 208 total (206 reserved), 5508 MHz static | `/proc/sysinfo`, `/proc/cpuinfo` |
+| Memory | 4,088,584 kB (3.9 GiB) | `/proc/meminfo` |
+| Disk | 50 GB FBA DASD, `/dev/dasda` / `dasda1`, 21 GB free | `/proc/dasd/devices`, `df -h` |
+| OS | Ubuntu 22.04.1 LTS (Jammy) | `/etc/os-release` |
+| Kernel | `5.15.0-56-generic` | `uname -r` |
+| Toolchain | `go1.23.2 linux/s390x` | `go version` |
+| CPACF | **MSA-13**, see below | `/proc/cpuinfo`, CPACF Query |
+| Userspace crypto interface | no `/dev/crypto`; `AF_ALG` sockets only | `ls /dev/crypto` |
+
+The facility list as the kernel prints it:
+
+```
+facilities      : 0 1 2 3 4 6 7 8 9 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 30 31 32 33 34 35
+                  36 37 38 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 57 58 59 60 61 69 70 71 72
+                  73 74 75 76 77 80 81 82 84 85 86 87 129 130 131 133 134 135 146 147 148 150 151 152
+                  155 156 165 168 170 192 193 194 196 197 198 199 200 201
+```
+
+Wrapped here for the page; on the host it is one line. The MSA-relevant entries
+are 17 (base), 57 (MSA-5), 76 (MSA-3), 77 (MSA-4), 86 (**MSA-12**), 146 (MSA-8)
+and 155 (MSA-9). MSA-13 has no facility bit of its own: it is confirmed by the
+CPACF `KMA` Query, whose bitmap reports function code 127, Query Authentication
+Information. `./zcrypt -json` therefore reports `"max_msa_level": 13` on this
+host, and the classical primitives are dispatched to `*-s390` drivers while all
+PQC parameter sets stay `software_only`.
+
+`/dev/crypto` does not exist on current kernels and this project does not use
+it: the kernel crypto API is reached through `AF_ALG` sockets, and CPACF is
+reached directly through assembly and through the Go standard library.
+
 ---
 
 ## 🏛️ Why this needs a permanent s390x host
 
-This project is developed and validated on an IBM LinuxONE Community Cloud
-instance (machine type 9175, Ubuntu 22.04, **MSA-13**). That instance is a
-**60-day trial**, which cannot support what this tool exists to do.
+This project is developed and validated on an IBM Z and LinuxONE Community
+Cloud instance: IBM z17, machine type 9175 model ME1, a z/VM 7.3.0 guest,
+Ubuntu 22.04, **MSA-13**. That instance is a **60-day trial**, which cannot
+support what this tool exists to do.
 
 **What a trial window cannot support:**
 
@@ -996,9 +1082,13 @@ instance (machine type 9175, Ubuntu 22.04, **MSA-13**). That instance is a
 - Sustained PRNG entropy monitoring (`/proc/sys/kernel/random/entropy_avail`)
   under real load.
 
-**Validated on:** IBM LinuxONE III, machine type `9175`, Ubuntu 22.04 LTS,
-`s390x` big-endian, **MSA-13**, Go 1.23.2. CPACF hardware path confirmed via
-`/proc/crypto` (`aes-s390` prio 300, `gcm(aes)-s390` prio 900).
+**Validated on:** the host in the table above, `s390x` big-endian, **MSA-13**,
+Go 1.23.2. CPACF hardware path confirmed via `/proc/crypto` (`aes-s390` prio 300,
+`gcm(aes)-s390` prio 900). Fresh numbers for that host are in
+[`docs/benchmarks/hw-vs-sw-comparison-2026-12-17.md`](docs/benchmarks/hw-vs-sw-comparison-2026-12-17.md)
+(hardware vs software) and
+[`docs/benchmarks/nist-vectors-2026-12-17.md`](docs/benchmarks/nist-vectors-2026-12-17.md)
+(known-answer vectors).
 
 **Measured:** AES-256-GCM ~13,670 MB/s encrypt / ~14,110 MB/s decrypt at 1 MB
 buffers; ~100× faster than the portable C path under OpenSSL.
