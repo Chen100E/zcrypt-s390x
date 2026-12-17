@@ -58,8 +58,10 @@ openssl_throughput() {
     # Rows look like: "AES-256-GCM     229395.88k   875088.94k  ...  13871379.35k"
     # OpenSSL upper-cases cipher names but leaves digest names lower-case, so
     # compare case-insensitively.
-    printf '%s\n' "$raw" \
-        | awk -v evp="$evp" '
+    # Feed awk through a here-string rather than a pipeline: awk exits as soon
+    # as it has the row it wants, and under `set -o pipefail` the resulting
+    # SIGPIPE on printf would fail the whole script.
+    awk -v evp="$evp" '
             toupper($1) == toupper(evp) && $NF ~ /k$/ {
                 v = $NF
                 sub(/k$/, "", v)
@@ -68,7 +70,7 @@ openssl_throughput() {
                 exit
             }
             END { if (!found) exit 1 }
-        '
+        ' <<<"$raw"
 }
 
 # ---------------------------------------------------------------------------
@@ -90,13 +92,13 @@ zcrypt_aes() {
     # unit, leaving the two measurements in $3 and $4.
     local out
     out=$("$1" -n "$ZC_LARGE_N" 2>/dev/null || true)
-    printf '%s\n' "$out" | awk -v dir="$2" '
+    awk -v dir="$2" '
         $1 == "1" && $2 == "MB" && NF >= 4 {
             if (dir == "encrypt") printf "%.2f\n", $3
             else                  printf "%.2f\n", $4
             exit
         }
-    '
+    ' <<<"$out"
 }
 
 zcrypt_digest() {
@@ -105,12 +107,12 @@ zcrypt_digest() {
     # sits in the second-to-last field and $NF is the "MB/sec" unit.
     local out
     out=$("$1" -no-aes 2>/dev/null || true)
-    printf '%s\n' "$out" | awk -v alg="$2" '
+    awk -v alg="$2" '
         $0 ~ ("^SHA-" alg " Throughput \\( 1MB buffer\\)") && NF >= 2 {
             printf "%.2f\n", $(NF - 1)
             exit
         }
-    '
+    ' <<<"$out"
 }
 
 # ---------------------------------------------------------------------------
@@ -140,6 +142,14 @@ ZC_DEC_SW=$(zcrypt_aes "$TMP/zcrypt-purego" decrypt)
 ZC_SHA256_SW=$(zcrypt_digest "$TMP/zcrypt-purego" 256)
 ZC_SHA512_SW=$(zcrypt_digest "$TMP/zcrypt-purego" 512)
 
+# The tool that actually ran the CPACF Query is the authority on the MSA level:
+# STFLE alone under-reports the levels that have no facility bit.
+zcrypt_msa() {
+    local out
+    out=$("$TMP/zcrypt-hw" -no-aes 2>/dev/null || true)
+    awk -F'MSA-' '/Max MSA Level/ {print "MSA-" $2; exit}' <<<"$out"
+}
+
 # ---------------------------------------------------------------------------
 # Report.
 # ---------------------------------------------------------------------------
@@ -148,6 +158,27 @@ ARCH=$(uname -m)
 # "Type:" label rather than the first field.
 MACHINE=$(awk '/^Type:/ {print $2; exit}' /proc/sysinfo 2>/dev/null || true)
 [ -n "$MACHINE" ] || MACHINE="n/a"
+MODEL=$(awk '/^Model:/ {print $2; exit}' /proc/sysinfo 2>/dev/null || true)
+[ -n "$MODEL" ] || MODEL="n/a"
+HYPERVISOR=$(lscpu 2>/dev/null | awk -F': *' '/^Hypervisor:/ {print $2; exit}' || true)
+[ -n "$HYPERVISOR" ] || HYPERVISOR="n/a"
+CPUS_CFG=$(awk '/^CPUs Configured:/ {print $3; exit}' /proc/sysinfo 2>/dev/null || true)
+CPUS_TOT=$(awk '/^CPUs Total:/ {print $3; exit}' /proc/sysinfo 2>/dev/null || true)
+[ -n "$CPUS_CFG" ] || CPUS_CFG="n/a"
+[ -n "$CPUS_TOT" ] || CPUS_TOT="n/a"
+MEMKB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null || true)
+[ -n "$MEMKB" ] || MEMKB=0
+OS_VER=$(. /etc/os-release 2>/dev/null && printf '%s' "$PRETTY_NAME") || OS_VER="n/a"
+[ -n "$OS_VER" ] || OS_VER="n/a"
+# zcrypt talks to the kernel through AF_ALG sockets. The old /dev/crypto
+# character device is not present on current kernels; say which one this host has.
+if [ -e /dev/crypto ]; then
+    CRYPTODEV="/dev/crypto present"
+else
+    CRYPTODEV="/dev/crypto absent; AF_ALG sockets only"
+fi
+# MSA level comes from the tool itself: it is the one that ran the CPACF Query.
+MSA=$(zcrypt_msa)
 KERNEL=$(uname -r)
 OSSL_VER=$(openssl version | awk '{print $1" "$2}')
 GO_VER=$("$GO_BIN" version | awk '{print $3}')
@@ -163,7 +194,7 @@ ratio() {
 
 report() {
     cat <<EOF
-# Hardware vs Software Crypto on IBM LinuxONE
+# Hardware vs Software Crypto on IBM z17 (LinuxONE 5 generation)
 
 Measured on the host that runs this repository's benchmark timer.
 
@@ -171,7 +202,14 @@ Measured on the host that runs this repository's benchmark timer.
 | --- | --- |
 | Architecture | \`${ARCH}\` |
 | Machine type | \`${MACHINE}\` |
+| Model | \`${MODEL}\` |
+| Hypervisor | ${HYPERVISOR} |
+| CPUs configured / total | ${CPUS_CFG} / ${CPUS_TOT} |
+| Memory | $(awk -v k="${MEMKB}" 'BEGIN { printf "%.1f GiB", k / 1048576 }') |
+| OS | ${OS_VER} |
 | Kernel | \`${KERNEL}\` |
+| Kernel crypto device | ${CRYPTODEV} |
+| Max MSA level (CPACF Query) | ${MSA} |
 | OpenSSL | ${OSSL_VER} |
 | Go | ${GO_VER} |
 | Measured at | ${DATE} |
@@ -238,7 +276,7 @@ portable iterations, and it does so without burning a general-purpose core.
 
 Caveats worth stating plainly:
 
-- These are single-threaded throughput numbers on a 2-core LPAR. CPACF
+- These are single-threaded throughput numbers on a 2-core z/VM guest. CPACF
   throughput scales with cores, and the LPAR's crypto engines are shared with
   the rest of the machine.
 - \`OPENSSL_s390xcap="stfle:0:0:0:0"\` masks the facility bits OpenSSL reads at
