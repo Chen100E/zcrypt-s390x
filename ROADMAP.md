@@ -55,6 +55,46 @@ commit. The queue moves forward only; missed days are never backfilled.
 - [ ] 4 vCPU / 12 GB / 150 GB remains unproven; this change adds zero resource
   consumption.
 
+## Migration preflight OID-name matching checkpoint (2026-12-17)
+
+- [x] Demand-first gate reviewed first: the post-2026-12-16 commits
+  (release CI workflow, CHECKSUMS, README, bench docs, .mailmap) audit as
+  release-engineering and measurement-documentation work, not the
+  migration-decision path; no resource matrix was continued and no blind
+  commits were made on that line. The only open worktree item is the
+  untracked zcrypt-daily-bin build artifact (not committed).
+- [x] Work item: the preflight provider cell matched a single name field
+  (a.Name) case-insensitively. The committed OpenSSL 4.1.1 evidence
+  records the twelve SLH-DSA sets under their OID short names
+  (id-slh-dsa-sha2-128s) with the standard FIPS 205 spelling only in the
+  alias list, so against the real recorded evidence all twelve SLH rows
+  reported unavailable - an operator would conclude the host lists no
+  SLH-DSA while the provider advertises all twelve sets. The 2026-12-16
+  report's "SLH advertised on this host" claim was based on a hand-built
+  fixture and did not hold against the actual evidence file.
+- [x] Minimal behavior: providerCell now matches the listing name, the
+  canonical name and the alias list, case-insensitively
+  (algorithmNamesMatch). The fail-closed ladder
+  (unavailable -> advertised -> usable -> kat_pass), the token mechanism
+  separation (CKM_SLH_DSA vs CKM_ML_DSA) and the software-only PQC
+  hardware semantics are unchanged; a set with no recorded evidence stays
+  unavailable (negative control retained).
+- [x] Strict TDD: RED first - TestPreflightViewSLHAdvertisedFromOIDCcanonicalEvidence
+  and TestPreflightViewSLHAdvertisedFromCommittedEvidenceFile (the latter
+  loads docs/evidence/native-provider/native-openssl-4.1.1.json directly)
+  failed with provider path "unavailable", want advertised; GREEN after the
+  matching fix. Gates re-run independently: gofmt -l empty, go vet ./...
+  clean, go build ./... clean, git diff --check clean,
+  go test ./pkg/pqc -count=1 and -race pass, full go test ./... -count=1
+  green this run (the known TestCompareAgainstOwnBaselineIsStable flake
+  under shared-CPACF load did not trigger; the threshold is untouched and
+  the observation remains open).
+- [x] Commit 7cdb4ab, pushed clean-main -> main; GitHub API,
+  git ls-remote and local HEAD all agree. CI: 6/6 check runs success.
+- [ ] This change is pure in-memory name matching: zero new collection,
+  zero probing, zero resource use. 4 vCPU / 12 GB / 150 GB remains
+  unproven.
+
 ## Ordered work queue
 
 3. [x] Add a fail-closed KAT harness and execute pinned external FIPS 203/
