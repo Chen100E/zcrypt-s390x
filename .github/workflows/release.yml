@@ -47,11 +47,16 @@ jobs:
       - name: Cross-compile linux/amd64, linux/arm64, linux/s390x
         env:
           CGO_ENABLED: '0'
+          # Injected so `--version` reports the tag instead of the "dev"
+          # default; main.version is the documented -X target.
+          VERSION: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           mkdir -p dist
+          test "$VERSION" != "main"
           for arch in amd64 arm64 s390x; do
             echo "::group::go build linux/$arch"
-            GOOS=linux GOARCH="$arch" go build -trimpath -v -ldflags "-s -w" \
+            GOOS=linux GOARCH="$arch" go build -trimpath -v \
+              -ldflags "-s -w -X main.version=$VERSION" \
               -o "dist/zcrypt-linux-$arch" .
             file "dist/zcrypt-linux-$arch"
             echo "::endgroup::"
@@ -67,6 +72,8 @@ jobs:
         # Catches a build that silently produced host-arch binaries. `file`
         # calls the s390x ELF "IBM S/390", not "s390x", hence the alternation.
         # The real functional check is `./zcrypt-linux-s390x --version` on ci17.
+        env:
+          VERSION: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           file dist/zcrypt-linux-s390x | grep -Eq 'ELF 64-bit MSB.*(IBM S/390|s390x)' \
             || { echo "s390x artifact is not a big-endian s390x ELF"; exit 1; }
@@ -74,6 +81,11 @@ jobs:
             || { echo "amd64 artifact is not an x86-64 ELF"; exit 1; }
           file dist/zcrypt-linux-arm64 | grep -Eq 'ELF 64-bit LSB.*ARM aarch64' \
             || { echo "arm64 artifact is not an aarch64 ELF"; exit 1; }
+          # The runner can execute the amd64 build, so check that the version
+          # injection actually landed instead of shipping "zcrypt dev".
+          ./dist/zcrypt-linux-amd64 --version
+          test "$(./dist/zcrypt-linux-amd64 --version | cut -d' ' -f2)" = "$VERSION" \
+            || { echo "version string is not $VERSION"; exit 1; }
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
