@@ -162,10 +162,14 @@ func providerCell(set string, inv Inventory, usable map[string]bool, kat map[str
 			continue
 		}
 		for _, a := range p.Algorithms {
-			// Matching is case-insensitive: the evidence file and the view
-			// must agree on the same parameter set regardless of the letter
-			// case an upstream listing or producer used.
-			if strings.EqualFold(a.Name, set) {
+			// Matching is case-insensitive and follows every name the
+			// evidence records for the set: the listing name, the
+			// canonical name and the alias list. OpenSSL records SLH-DSA
+			// sets under their OID short name (id-slh-dsa-sha2-128s) with
+			// the standard FIPS 205 spelling only as an alias, so matching
+			// a single name field would report the set as unlisted while
+			// the provider advertises it.
+			if algorithmNamesMatch(a, set) {
 				listed = true
 			}
 		}
@@ -193,6 +197,26 @@ func providerCell(set string, inv Inventory, usable map[string]bool, kat map[str
 		State:  KATPassed,
 		Reason: "official vectors executed on this provider",
 	}
+}
+
+// algorithmNamesMatch reports whether the evidence algorithm entry is the
+// requested parameter set under any name the evidence records: the listing
+// name, the canonical name, or one of the aliases. Matching is
+// case-insensitive so an upstream listing or producer cannot shift a set
+// between spellings and change the verdict.
+func algorithmNamesMatch(a Algorithm, set string) bool {
+	if strings.EqualFold(strings.TrimSpace(a.Name), set) {
+		return true
+	}
+	if strings.EqualFold(strings.TrimSpace(a.CanonicalName), set) {
+		return true
+	}
+	for _, alias := range a.Aliases {
+		if strings.EqualFold(strings.TrimSpace(alias), set) {
+			return true
+		}
+	}
+	return false
 }
 
 // tokenMechanismFor maps a parameter set to its PKCS#11 v3.2 mechanism. Each
