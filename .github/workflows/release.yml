@@ -64,14 +64,15 @@ jobs:
           cat CHECKSUMS.txt
 
       - name: Verify the artifacts are the right architecture
-        # Catches a build that silently produced host-arch binaries. The real
-        # functional check is `./zcrypt-linux-s390x --version` on ci17.
+        # Catches a build that silently produced host-arch binaries. `file`
+        # calls the s390x ELF "IBM S/390", not "s390x", hence the alternation.
+        # The real functional check is `./zcrypt-linux-s390x --version` on ci17.
         run: |
-          file dist/zcrypt-linux-s390x | grep -q 'ELF 64-bit MSB.*s390x' \
+          file dist/zcrypt-linux-s390x | grep -Eq 'ELF 64-bit MSB.*(IBM S/390|s390x)' \
             || { echo "s390x artifact is not a big-endian s390x ELF"; exit 1; }
-          file dist/zcrypt-linux-amd64 | grep -q 'ELF 64-bit LSB.*x86-64' \
+          file dist/zcrypt-linux-amd64 | grep -Eq 'ELF 64-bit LSB.*x86-64' \
             || { echo "amd64 artifact is not an x86-64 ELF"; exit 1; }
-          file dist/zcrypt-linux-arm64 | grep -q 'ELF 64-bit LSB.*ARM aarch64' \
+          file dist/zcrypt-linux-arm64 | grep -Eq 'ELF 64-bit LSB.*ARM aarch64' \
             || { echo "arm64 artifact is not an aarch64 ELF"; exit 1; }
 
       - name: Publish release
