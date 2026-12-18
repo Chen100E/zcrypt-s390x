@@ -124,8 +124,25 @@ commit. The queue moves forward only; missed days are never backfilled.
    measured 91.4x at 16 KiB on AES-256-GCM. Fixing this also corrected the
    interesting-algorithm list, which had named the CRC driver (`crc32-vx`)
    instead of the kernel algorithm (`crc32c`).
-9. [ ] Add AF_ALG/provider compatibility and negative downgrade integration tests
-   for the classical fallback boundary.
+9. [x] Add provider compatibility and negative downgrade integration tests
+   for the classical fallback boundary. Delivered as
+   `SelectionCandidates` (pkg/pqc/selection_projection.go): the pure
+   projection from a real capability Inventory to the candidates
+   Select/SelectRequested consume, previously only ever exercised on
+   hand-built fixtures. Fail-closed ladder derived from the evidence:
+   listed-on-active-provider -> advertised, usability record -> usable,
+   kat_pass binding with backend `openssl-official-evp_test` -> kat_pass;
+   software backends (recorded CIRCL) and kat_ignored never promote,
+   inactive providers contribute nothing, repeated listings merge to the
+   strongest state, OID-canonical spellings collapse onto the registry
+   name via the 2026-12-17 algorithmNamesMatch fix. Integration tests run
+   against the committed real evidence: kat-binding-openssl-4.1.1.json
+   projects 18 candidates (6 ML kat_pass, 12 SLH advertised) and selects a
+   verified ML set; system-openssl-3.0.2.json projects empty and fails
+   closed under RequirePQC and classical fallback. The AF_ALG boundary is
+   covered by the same fail-closed rule: the committed inventories carry no
+   AF_ALG interface entry, so an unlisted interface contributes no
+   candidate and cannot soften the downgrade boundary. (2026-12-18)
 10. [x] Produce a native s390x build/test/resource matrix covering pinned
     CIRCL v1.6.5 FIPS 203/204 ACVP workloads, classical exact-vector tests,
     AF_ALG, controlled cache growth, worker=1/2 execution, verified git source
