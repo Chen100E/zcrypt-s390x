@@ -95,6 +95,46 @@ commit. The queue moves forward only; missed days are never backfilled.
   zero probing, zero resource use. 4 vCPU / 12 GB / 150 GB remains
   unproven.
 
+## Migration preflight CLI checkpoint (2026-12-19)
+
+- [x] Demand-first gate reviewed first: worktree clean at 378162e, HEAD ==
+  origin/main == GitHub API commit, no uncommitted changes, no provider-sprint
+  residue, no resource-matrix continuation. A credential incident found during
+  the preflight audit (the classic PAT captured into /root/.git-credentials by
+  a repo-local credential.helper=store during the 2026-12-18 push) was handled
+  separately: the helper config was removed, the store file shredded, targeted
+  scans found no other copy, and the token (hash-identical to the Vault
+  original) awaits rotation by the operator.
+- [x] Work item: BuildPreflightView and SelectionCandidates had no CLI caller
+  anywhere in the repository (grep-verified), so an operator with a collected
+  capability inventory had no way to produce the per-parameter-set migration
+  decision table; the two prior fixture-vs-evidence rework cycles both traced
+  back to that missing entry point. Deliverable: the `preflight` subcommand
+  turns a recorded inventory (or, on explicit opt-in, a fresh probe through the
+  same collectInventory entry point) into the fail-closed decision table.
+- [x] Minimal behavior: `pqc-capability preflight -inventory <file> [-json]
+  [-token-kat <file>]` with mutually exclusive -inventory/-probe; exit 0 with
+  the conclusion carried in the table (all-unavailable stays exit 0), exit 2
+  for usage errors, unreadable files, undecodable JSON and positional
+  arguments; token cells stay unavailable when the inventory records
+  not_enumerated; hardware_bound stays false per the z/Architecture rule.
+- [x] Strict TDD: RED first - six preflight command tests failed with
+  `undefined: runPreflightCommand`; GREEN after the minimal subcommand. The
+  acceptance tests load the committed real evidence directly:
+  kat-binding-openssl-4.1.1.json yields 18 rows (6 ML kat_pass, 12 SLH
+  advertised, token unavailable, hw false) and system-openssl-3.0.2.json is
+  all-unavailable, and the CLI view must agree with the library view
+  row-for-row. Gates re-run independently: gofmt -l empty, go vet ./... clean,
+  go build ./... clean, git diff --check clean, go test ./pkg/pqc -count=1 and
+  -race pass, full go test ./... -count=1 green this run (the known
+  TestCompareAgainstOwnBaselineIsStable flake did not trigger; the threshold is
+  untouched and the observation remains open).
+- [x] End-to-end on ci17: built binary renders the operator table for both
+  committed evidence files; the SLH rows read advertised/unavailable and the
+  ML rows kat_pass/unavailable exactly as the evidence records.
+- [ ] The default mode is read-file + in-memory projection: zero collection,
+  zero probing, zero new processes. 4 vCPU / 12 GB / 150 GB remains unproven.
+
 ## Ordered work queue
 
 3. [x] Add a fail-closed KAT harness and execute pinned external FIPS 203/

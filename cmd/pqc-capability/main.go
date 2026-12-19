@@ -32,42 +32,63 @@ func run(name string, args ...string) string {
 }
 
 func main() {
+	// `preflight` is dispatched before flag.Parse so the existing bare
+	// pqc-capability invocation keeps working unchanged.
+	if len(os.Args) > 1 && os.Args[1] == "preflight" {
+		os.Exit(runPreflightCommand(os.Args[2:], os.Stdout, os.Stderr))
+	}
 	probeUsability := flag.Bool("usability", true, "execute a bounded ML-KEM/ML-DSA round trip for each advertised algorithm")
 	probeTimeout := flag.Duration("usability-timeout", 20*time.Second, "per-step timeout for the usability probe")
 	katPlan := flag.String("kat-plan", "", "execute this crypto-regression plan of official OpenSSL evp_test vector jobs and bind the results to the inventory")
 	flag.Parse()
+	inv, err := collectInventory(*probeUsability, *probeTimeout)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	// KAT binding runs after usability: published vectors may only raise a
+	// parameter set that already completed a real operation, never leapfrog it.
+	if *katPlan != "" {
+		kat, berr := bindVectorPlan(*katPlan, inv.Providers)
+		if berr != nil {
+			fmt.Fprintln(os.Stderr, "kat: "+berr.Error())
+			os.Exit(1)
+		}
+		inv.KAT = kat
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(inv); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// collectInventory gathers a fresh capability inventory on this host. It is
+// the only collection entry point the preflight subcommand may use, so the
+// -probe path produces exactly the inventory shape `pqc-capability` records.
+func collectInventory(probeUsability bool, probeTimeout time.Duration) (*pqc.Inventory, error) {
 	opensslBinary := os.Getenv("OPENSSL_BINARY")
 	if opensslBinary == "" {
 		opensslBinary = "openssl"
 	}
 	providers, err := pqc.DiscoverOpenSSL(context.Background(), opensslBinary, 10*time.Second)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return nil, err
 	}
 	version := run(opensslBinary, "version")
 	// Usability is measured after discovery so a listing alone never becomes
 	// usable evidence; failures keep the weaker advertised/unavailable state.
 	var usability []pqc.UsabilityResult
-	if *probeUsability {
+	if probeUsability {
 		var candidates []pqc.Algorithm
 		for _, p := range providers {
 			if p.Active {
 				candidates = append(candidates, p.Algorithms...)
 			}
 		}
-		usability = pqc.ProbeUsability(context.Background(), opensslBinary, *probeTimeout, candidates)
+		usability = pqc.ProbeUsability(context.Background(), opensslBinary, probeTimeout, candidates)
 		pqc.ApplyUsability(providers, usability)
-	}
-	// KAT binding runs after usability: published vectors may only raise a
-	// parameter set that already completed a real operation, never leapfrog it.
-	var kat []pqc.KATBinding
-	if *katPlan != "" {
-		kat, err = bindVectorPlan(*katPlan, providers)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "kat: "+err.Error())
-			os.Exit(1)
-		}
 	}
 	hardware := pqc.CollectPKCS11EP11(context.Background())
 	// Hardware binding is measured, not asserted: the CPACF facility ladder comes
@@ -87,15 +108,9 @@ func main() {
 		PKCS11:    &hardware.PKCS11,
 		EP11:      &hardware.EP11,
 		Usability: usability,
-		KAT:       kat,
 		Hardware:  &hwEvidence,
 	}
-	enc := json.NewEncoder(os.Stdout)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(inv); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	return &inv, nil
 }
 
 // bindVectorPlan executes the plan and projects each official vector job onto
