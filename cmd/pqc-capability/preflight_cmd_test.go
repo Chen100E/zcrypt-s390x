@@ -207,3 +207,122 @@ func TestPreflightProbeUsesExistingCollector(t *testing.T) {
 		t.Fatalf("main.go must expose collectInventory() for the -probe path")
 	}
 }
+
+// The -token-kat flag must accept the repository's real recorded evidence:
+// the openCryptoki binding envelope captured on 2026-12-14. These tests read
+// the committed files directly, so a fixture that drifts from real evidence
+// fails here rather than in production.
+func TestPreflightTokenKATAcceptsRecordedEnvelope(t *testing.T) {
+	invPath := evidencePath(t, filepath.Join("docs", "evidence", "native-provider", "pkcs11-softtoken-enumeration-20261213.json"))
+	katPath := evidencePath(t, filepath.Join("pkg", "pqc", "testdata", "ci17-pkcs11-kat-2026-12-14.json"))
+
+	out, errOut, code := runPreflight(t, []string{"-inventory", invPath, "-token-kat", katPath, "-json"})
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0; stderr=%s", code, errOut)
+	}
+	var view pqc.PreflightView
+	if err := json.Unmarshal([]byte(out), &view); err != nil {
+		t.Fatalf("stdout is not a PreflightView: %v", err)
+	}
+	if len(view.Rows) != 18 {
+		t.Fatalf("rows = %d, want 18", len(view.Rows))
+	}
+	kem, dsa := 0, 0
+	for _, row := range view.Rows {
+		if row.TokenPath == nil {
+			t.Fatalf("row %s: nil token path", row.ParameterSet)
+		}
+		switch row.ParameterSet {
+		case "ML-KEM-512", "ML-KEM-768", "ML-KEM-1024":
+			kem++
+			if row.TokenPath.State != pqc.KATPassed {
+				t.Errorf("%s token state = %s, want kat_pass from the recorded envelope (reason %q)",
+					row.ParameterSet, row.TokenPath.State, row.TokenPath.Reason)
+			}
+		case "ML-DSA-44", "ML-DSA-65", "ML-DSA-87":
+			dsa++
+			if row.TokenPath.State != pqc.KATPassed {
+				t.Errorf("%s token state = %s, want kat_pass from the recorded envelope", row.ParameterSet, row.TokenPath.State)
+			}
+		default:
+			// SLH-DSA rows: CKM_SLH_DSA is not enumerated on this token.
+			if row.TokenPath.State != pqc.Unavailable {
+				t.Errorf("%s token state = %s, want unavailable (CKM_SLH_DSA not enumerated)", row.ParameterSet, row.TokenPath.State)
+			}
+		}
+	}
+	if kem != 3 || dsa != 3 {
+		t.Fatalf("kem=%d dsa=%d, want 3/3", kem, dsa)
+	}
+}
+
+// The binding must be evaluated against the PKCS#11 capability of the same
+// inventory run: an inventory whose token layer was not enumerated cannot
+// borrow the envelope's kat_pass.
+func TestPreflightTokenKATRequiresSameRunEnumeration(t *testing.T) {
+	invPath := evidencePath(t, filepath.Join("docs", "evidence", "native-provider", "kat-binding-openssl-4.1.1.json"))
+	katPath := evidencePath(t, filepath.Join("pkg", "pqc", "testdata", "ci17-pkcs11-kat-2026-12-14.json"))
+
+	out, _, code := runPreflight(t, []string{"-inventory", invPath, "-token-kat", katPath, "-json"})
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0", code)
+	}
+	var view pqc.PreflightView
+	if err := json.Unmarshal([]byte(out), &view); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range view.Rows {
+		if row.TokenPath.State != pqc.Unavailable {
+			t.Errorf("%s token state = %s, want unavailable: the 4.1.1 inventory records pkcs11 not_enumerated and must not borrow another run's KAT",
+				row.ParameterSet, row.TokenPath.State)
+		}
+	}
+}
+
+// The bare-array form stays decodable for backward compatibility.
+func TestPreflightTokenKATAcceptsBareBindingArray(t *testing.T) {
+	dir := t.TempDir()
+	arr := []pqc.PKCS11KATBinding{{
+		Mechanism: "CKM_ML_KEM",
+		State:     pqc.KATPassed,
+		Backend:   pqc.KATBackendOpenCryptokiTestcases,
+		Executed:  90,
+		Passed:    90,
+	}}
+	data, err := json.Marshal(arr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(dir, "bare.json")
+	if err := os.WriteFile(p, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	invPath := evidencePath(t, filepath.Join("docs", "evidence", "native-provider", "pkcs11-softtoken-enumeration-20261213.json"))
+	out, errOut, code := runPreflight(t, []string{"-inventory", invPath, "-token-kat", p, "-json"})
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0; stderr=%s", code, errOut)
+	}
+	var view pqc.PreflightView
+	if err := json.Unmarshal([]byte(out), &view); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range view.Rows {
+		if row.ParameterSet == "ML-KEM-512" && row.TokenPath.State != pqc.KATPassed {
+			t.Errorf("ML-KEM-512 token state = %s, want kat_pass via bare-array compatibility", row.TokenPath.State)
+		}
+	}
+}
+
+// Malformed token-KAT input fails closed with the usage exit code.
+func TestPreflightTokenKATBadJSONFailsClosed(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "bad.json")
+	if err := os.WriteFile(p, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	invPath := evidencePath(t, filepath.Join("docs", "evidence", "native-provider", "pkcs11-softtoken-enumeration-20261213.json"))
+	_, _, code := runPreflight(t, []string{"-inventory", invPath, "-token-kat", p})
+	if code != 2 {
+		t.Errorf("bad token-kat JSON exit = %d, want 2", code)
+	}
+}

@@ -74,7 +74,8 @@ func runPreflightCommand(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "preflight: read token KAT: %v\n", err)
 			return 2
 		}
-		if err := json.Unmarshal(data, &tokenKAT); err != nil {
+		tokenKAT, err = decodeTokenKAT(data)
+		if err != nil {
 			fmt.Fprintf(stderr, "preflight: decode token KAT: %v\n", err)
 			return 2
 		}
@@ -102,6 +103,40 @@ func runPreflightCommand(args []string, stdout, stderr io.Writer) int {
 	}
 	printPreflightTable(view, stdout)
 	return 0
+}
+
+// decodeTokenKAT accepts the two real shapes a token KAT record takes:
+//   - the openCryptoki binding envelope recorded on ci17 (an object with
+//     attestations/bindings and the pkcs11 section of the same capture), whose
+//     attestations are re-derived through the library's fail-closed binding
+//     rules against the recorded capability, exactly as the recording test in
+//     pkg/pqc re-derives them; and
+//   - a bare PKCS11KATBinding array, kept for backward compatibility.
+//
+// Any other shape is an error, so malformed input fails closed (exit 2)
+// instead of silently binding nothing.
+func decodeTokenKAT(data []byte) ([]pqc.PKCS11KATBinding, error) {
+	var envelope struct {
+		Attestations []pqc.PKCS11KATAttestation `json:"attestations"`
+		Bindings     []pqc.PKCS11KATBinding     `json:"bindings"`
+		PKCS11       *pqc.PKCS11Capability      `json:"pkcs11"`
+	}
+	if err := json.Unmarshal(data, &envelope); err == nil && len(envelope.Attestations) > 0 {
+		cap := pqc.PKCS11Capability{}
+		if envelope.PKCS11 != nil {
+			cap = *envelope.PKCS11
+		}
+		var out []pqc.PKCS11KATBinding
+		for _, att := range envelope.Attestations {
+			out = append(out, pqc.BindPKCS11KAT(cap, att)...)
+		}
+		return out, nil
+	}
+	var bare []pqc.PKCS11KATBinding
+	if err := json.Unmarshal(data, &bare); err != nil {
+		return nil, fmt.Errorf("not a binding envelope or a binding array: %w", err)
+	}
+	return bare, nil
 }
 
 // printPreflightTable renders the operator-readable decision table. Column
