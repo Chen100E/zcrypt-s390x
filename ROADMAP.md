@@ -135,6 +135,42 @@ commit. The queue moves forward only; missed days are never backfilled.
 - [ ] The default mode is read-file + in-memory projection: zero collection,
   zero probing, zero new processes. 4 vCPU / 12 GB / 150 GB remains unproven.
 
+## Migration preflight token-KAT envelope checkpoint (2026-12-20)
+
+- [x] Demand-first gate reviewed first: worktree clean at 22b060b, HEAD ==
+  origin/main == GitHub API commit, no provider-sprint residue, no
+  uncommitted changes, no resource-matrix continuation, credential files
+  absent and the remote anonymous.
+- [x] Defect found by audit, not by invention: executing the committed
+  `preflight` entry point against the repository's own recorded evidence
+  failed — `-token-kat pkg/pqc/testdata/ci17-pkcs11-kat-2026-12-14.json`
+  exits 2 with `cannot unmarshal object into []PKCS11KATBinding`. The flag
+  only decoded a bare binding array while the real recorded evidence is the
+  2026-12-14 attestations/bindings envelope, so the token-layer KAT path
+  delivered on 2026-12-19 never worked against any real evidence file.
+- [x] Minimal fix (strict TDD, RED first against the committed real files):
+  `decodeTokenKAT` re-derives the envelope attestations through the library's
+  fail-closed `BindPKCS11KAT` rules against the capability captured in the
+  same file, keeps bare-array input decodable for compatibility, and fails
+  closed (exit 2) on any other shape. Bindings are evaluated against the
+  same-run PKCS#11 capability: the 4.1.1 provider inventory (pkcs11
+  not_enumerated) stays all-unavailable and never borrows another run's
+  kat_pass.
+- [x] End-to-end on ci17 with the built binary: the 2026-12-13 enumeration
+  inventory plus the 2026-12-14 envelope now renders kat_pass token cells
+  for ML-KEM-512/768/1024 and ML-DSA-44/65/87 with all twelve SLH-DSA rows
+  unavailable — the real Soft-token migration decision this view exists to
+  deliver (the OpenSSL column stays unavailable there because that capture
+  ran under system OpenSSL 3.0.2, which lists no ML algorithms).
+- [x] Gates re-run independently: gofmt -l empty, go vet clean, go build
+  clean, git diff --check clean, go test ./pkg/pqc -count=1 and -race pass,
+  full go test ./... -count=1 green this run (the known
+  TestCompareAgainstOwnBaselineIsStable flake did not trigger; the threshold
+  is unchanged and the observation open). CI on 33a8de5: 6/6 success.
+- [ ] EP11/CCA token paths remain unavailable (no assigned CEX card).
+- [ ] 4 vCPU / 12 GB / 150 GB remains unproven; this fix adds zero resource
+  consumption (read-file + in-memory projection only).
+
 ## Ordered work queue
 
 3. [x] Add a fail-closed KAT harness and execute pinned external FIPS 203/
