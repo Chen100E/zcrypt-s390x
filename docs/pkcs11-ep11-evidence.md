@@ -4,9 +4,22 @@ Captured on `linuxone` (`s390x`) at `2026-12-10T04:09:22Z`. The unedited,
 machine-readable command recording is
 `pkg/pqc/testdata/ci17-pkcs11-ep11-2026-12-10.json`; regenerate it with:
 
-    export PATH=/opt/go/bin:$PATH
+    export PATH=/opt/go/bin:/opt/opencryptoki-dist/sbin:$PATH
+    export LD_LIBRARY_PATH=/opt/opencryptoki-dist/lib
     go run ./cmd/pkcs11-ep11-capability \
       > pkg/pqc/testdata/ci17-pkcs11-ep11-$(date -u +%F).json
+
+**Environment is part of the recipe.** `pkcsconf` lives in the private
+`/opt/opencryptoki-dist/sbin` prefix (not on the default root `PATH`) and its
+libraries load from `/opt/opencryptoki-dist/lib` — the same `LD_LIBRARY_PATH`
+the `pkcsslotd` daemon runs with. Without both exports the collector cannot
+find an enumeration tool and records the fail-closed weak state
+(`not_enumerated`, empty mechanisms, reason "no pkcs11-tool, p11tool, or
+pkcsconf executable"), which contradicts the committed recording instead of
+reproducing it. Verified on 2026-12-21 on this host: the bare recipe yields
+`not_enumerated` / 0 mechanisms; the recipe above yields `enumerated_list` /
+175 mechanisms / `slot_count` 1, identical to
+`ci17-pkcs11-ep11-2026-12-13.json`.
 
 The recording stores every command, combined output and exit code. Derived
 fields are fail-closed and use three distinct mechanism states:

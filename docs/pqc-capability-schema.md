@@ -73,6 +73,33 @@ separate from `CKM_ML_DSA`. PQC `hardware_bound` is impossible on z/Architecture
 and is overridden to software-only semantics in every row. The view is pure
 correlation: zero new collection, zero probing, zero resource use.
 
+### Live collection (`-probe`)
+
+`pqc-capability preflight -probe` (and the bare `pqc-capability` probe) collect
+a fresh inventory on the target and reuse the same collection entry point; the
+`-inventory` mode audits an already-collected file without re-collecting.
+Collection inherits the calling shell's environment, so a probe reproduces the
+recorded evidence only under the environment that evidence was collected with:
+
+- Provider path: `OPENSSL_BINARY`, `OPENSSL_MODULES`, `OPENSSL_CONF`, and
+  `LD_LIBRARY_PATH` pointed at the isolated OpenSSL build (see
+  `docs/native-provider-matrix.md`). Without them the probe falls back to
+  `/usr/bin/openssl` and honestly reports that binary's weaker states — under
+  the system CLI plus the 3.5.10 library, the default provider still lists all
+  eighteen PQC names, but the OpenSSL 3.0.2 `pkeyutl` cannot execute `-encap`,
+  so the six ML rows stay `unavailable` instead of `usable`.
+- Token path: `pkcsconf`/`pkcs11-tool` on `PATH` plus
+  `LD_LIBRARY_PATH=/opt/opencryptoki-dist/lib` (see
+  `docs/pkcs11-ep11-evidence.md`). Without them the `pkcs11` section records
+  `not_enumerated` and every token row is `unavailable`, even when a token KAT
+  binding envelope is supplied.
+
+On ci17 with both environments (verified 2026-12-21, wall clock ~0.5 s,
+~12 MB peak RSS), `preflight -probe -token-kat` reproduces the committed
+evidence end to end: six ML rows `usable` with token `kat_pass` (the
+openCryptoki testcase envelope bound to the fresh inventory), twelve SLH rows
+`advertised` / `unavailable`, and `hardware_bound` false everywhere.
+
 ## KAT binding (`-kat-plan`)
 
 `-kat-plan <crypto-regression plan>` executes the plan's official OpenSSL
