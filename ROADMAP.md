@@ -171,6 +171,37 @@ commit. The queue moves forward only; missed days are never backfilled.
 - [ ] 4 vCPU / 12 GB / 150 GB remains unproven; this fix adds zero resource
   consumption (read-file + in-memory projection only).
 
+## Live-collection environment checkpoint (2026-12-21)
+
+- [x] Demand-first audit first: the queued candidate from 2026-12-20 was the
+  unverified end-to-end `-probe` collection path. Executed the real entry
+  point on ci17 instead of trusting tests: system OpenSSL (exit 0, all 18 rows
+  honestly unavailable), isolated 3.5.10 OpenSSL (6 ML usable, 12 SLH
+  advertised), full private-prefix token environment plus the committed
+  token-KAT envelope (6 ML usable + kat_pass, 12 SLH rows, hardware_bound
+  false everywhere, wall clock ~0.5 s, ~12 MB peak RSS). The collection code
+  is correct: every weak state traced to a real, honest cause.
+- [x] Real defect found and fixed at the documentation layer: the
+  `pkcs11-ep11` regeneration recipe shipped a bare PATH export, but `pkcsconf`
+  lives in the private `/opt/opencryptoki-dist/sbin` prefix and loads
+  libraries from `/opt/opencryptoki-dist/lib`. Verified both directions live:
+  the recipe as written yields `not_enumerated` / 0 mechanisms (contradicting
+  the committed recording), the completed recipe reproduces
+  `ci17-pkcs11-ep11-2026-12-13.json` exactly (enumerated_list, 175 mechanisms,
+  slot_count 1). Same failure mode as the 2026-12-20 token-KAT defect:
+  evidence consumers must be verified against the repository's real evidence.
+- [x] `docs/pkcs11-ep11-evidence.md` records the completed recipe and states
+  that the environment is part of it; `docs/pqc-capability-schema.md` gains a
+  "Live collection (`-probe`)" section documenting both environment halves and
+  the honest weaker states observed without them (system `pkeyutl` lacks
+  `-encap`; `pkcs11` `not_enumerated`). Docs-only change: no code, no tests,
+  no collection; `git diff --check`, gofmt, build, and the cmd/pkg test
+  packages re-run clean.
+- [ ] EP11/CCA token paths remain unavailable (no assigned CEX card).
+- [ ] 4 vCPU / 12 GB / 150 GB remains unproven; this checkpoint adds zero
+  resource consumption (two doc files only; the audits re-ran existing
+  collection entry points once each, seconds-scale, no new persistent state).
+
 ## Ordered work queue
 
 3. [x] Add a fail-closed KAT harness and execute pinned external FIPS 203/
