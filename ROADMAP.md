@@ -202,6 +202,52 @@ commit. The queue moves forward only; missed days are never backfilled.
   resource consumption (two doc files only; the audits re-ran existing
   collection entry points once each, seconds-scale, no new persistent state).
 
+## Backend-version qualification checkpoint (2026-12-22)
+
+- [x] Demand-first gate audited first: HEAD `3534113` (clean-main), worktree
+  clean, HEAD == origin/main, no provider-sprint residue, zero uncommitted
+  state. The work item serves the gate's migration-decision path directly: an
+  operator deciding whether this host can carry the openCryptoki Soft-token
+  PQC path must know which library version the kat_pass conclusion describes.
+- [x] Upstream evidence verified first-hand (GitHub API, 2026-12-22): issue
+  #1002 (wrong-length ML-DSA/ML-KEM keys accepted by C_CreateObject, failing
+  late at C_Verify with CKR_FUNCTION_FAILED, violating PKCS#11 5.15.2) is
+  fixed on master by c0c5b89d (COMMON length validation) + edd72b19/65649df5
+  (SOFT import validation) + testcase 999d2d64, but NO release carries the
+  fix: v3.28.0 (2026-11-04) and v3.27.0 both predate the 2026-11-19..25
+  commits, and master configure.ac still reads 3.28.0. Verified on ci17:
+  the installed 3.27.0 source tree and PKCS11_SW.so carry no validation
+  (strings scan 0 hits).
+- [x] Smallest user-facing behavior: the token KAT binding carries the
+  backend version through the attestation (`backend_version`) and a
+  kat_pass reason on a release version predating the master fix states the
+  #1002 qualification explicitly
+  ("backend opencryptoki-3.27.0: kat_pass is qualified by upstream issue
+  #1002 (fixed on master only; releases through v3.28.0 lack the fix)").
+  A binding without a recorded version keeps the count-only reason; the
+  view never invents a version. End-to-end verified against the committed
+  evidence: preflight -inventory ... -token-kat ... renders the qualified
+  reason on all six ML rows.
+- [x] Strict TDD: RED first (unknown field BackendVersion; then the view
+  dropped the qualification), GREEN minimal implementation in
+  pkg/pqc/pkcs11_kat.go (field passthrough + backendVersionQualification +
+  exact-release predicate) and pkg/pqc/preflight.go (tokenKATReason
+  prefers the binding reason, derives the qualification for decoded
+  recordings whose Reason is empty). Recorded ci17 KAT envelope gains the
+  recorded backend_version (4 inserted lines, JSON re-validated).
+  Gates re-run independently: go build, go vet, gofmt clean, git diff
+  --check clean, full go test ./... -count=1 green, race on pkg/pqc and
+  cmd/pqc-capability green.
+- [x] Upstream contribution policy read before any target decision
+  (CONTRIBUTING.md): DCO Signed-off-by is human-only and this session is
+  unattended, so no code PR today; a maintainer-ready release-visibility
+  issue draft (no DCO needed) is prepared at
+  /root/zcrypt-daily/upstream-issue-draft-20261222.md for operator review.
+- [ ] EP11/CCA token paths remain unavailable (no assigned CEX card).
+- [ ] 4 vCPU / 12 GB / 150 GB remains unproven; this change is in-memory
+  string plumbing over already-committed evidence: zero collection, zero
+  probing, no new persistent state, no capacity implication.
+
 ## Ordered work queue
 
 3. [x] Add a fail-closed KAT harness and execute pinned external FIPS 203/

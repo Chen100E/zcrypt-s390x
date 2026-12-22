@@ -240,3 +240,98 @@ func findBinding(bindings []PKCS11KATBinding, mechanism string) (PKCS11KATBindin
 	}
 	return PKCS11KATBinding{}, false
 }
+
+// BackendVersion qualification (2026-12-22): the kat_pass a token binding
+// reports is a statement about a specific openCryptoki library version. Upstream
+// issue #1002 (wrong-length ML-DSA/ML-KEM keys accepted by C_CreateObject,
+// failure deferred to C_Verify as CKR_FUNCTION_FAILED) is fixed on master
+// (c0c5b89d, edd72b19, testcase 999d2d64) but shipped in no release: both
+// v3.27.0 and v3.28.0 predate the fix. A decision table that prints kat_pass
+// without the backend version hides exactly the information an operator needs
+// to decide whether the KAT conclusion carries the #1002 qualification.
+func TestTokenKATReasonCarriesBackendVersionQualification(t *testing.T) {
+	att := PKCS11KATAttestation{
+		Mechanisms:     []string{"CKM_ML_DSA"},
+		TokenLabel:     "preflight-ci17",
+		Backend:        KATBackendOpenCryptokiTestcases,
+		BackendVersion: "opencryptoki-3.27.0",
+		RunnerStatus:   "passed",
+		Executed:       177,
+		Passed:         177,
+		Total:          183,
+	}
+	bindings := BindPKCS11KAT(softTokenCapability(), att)
+	if len(bindings) != 1 {
+		t.Fatalf("bindings = %+v", bindings)
+	}
+	b := bindings[0]
+	if b.State != KATPassed {
+		t.Fatalf("state = %q, want %q (reason %q)", b.State, KATPassed, b.Reason)
+	}
+	if !strings.Contains(b.BackendVersion, "3.27.0") {
+		t.Errorf("binding BackendVersion = %q, want the attestation's backend version carried through", b.BackendVersion)
+	}
+	if !strings.Contains(b.Reason, "opencryptoki-3.27.0") {
+		t.Errorf("reason %q, want it to name the backend version so the KAT conclusion is version-qualified", b.Reason)
+	}
+	if !strings.Contains(b.Reason, "#1002") {
+		t.Errorf("reason %q, want the upstream #1002 qualification for release versions predating the master fix", b.Reason)
+	}
+}
+
+// No invented versions: an attestation without BackendVersion must not grow a
+// version string or a #1002 qualification from nowhere.
+func TestTokenKATReasonWithoutBackendVersionStaysUnqualified(t *testing.T) {
+	att := PKCS11KATAttestation{
+		Mechanisms:   []string{"CKM_ML_DSA"},
+		TokenLabel:   "preflight-ci17",
+		Backend:      KATBackendOpenCryptokiTestcases,
+		RunnerStatus: "passed",
+		Executed:     177,
+		Passed:       177,
+		Total:        183,
+	}
+	bindings := BindPKCS11KAT(softTokenCapability(), att)
+	if len(bindings) != 1 {
+		t.Fatalf("bindings = %+v", bindings)
+	}
+	b := bindings[0]
+	if b.BackendVersion != "" {
+		t.Errorf("binding BackendVersion = %q, want empty when the attestation records none", b.BackendVersion)
+	}
+	if strings.Contains(b.Reason, "#1002") || strings.Contains(b.Reason, "3.27") {
+		t.Errorf("reason %q must not invent a version or qualification the evidence does not carry", b.Reason)
+	}
+}
+
+// The recorded ci17 evidence names its backend version; the derived binding
+// must carry it, so the committed 2026-12-14 KAT stays reproducible with the
+// qualification visible.
+func TestRecordedCI17TokenKATCarriesBackendVersion(t *testing.T) {
+	data, err := os.ReadFile("testdata/ci17-pkcs11-kat-2026-12-14.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rec struct {
+		Attestations []PKCS11KATAttestation `json:"attestations"`
+	}
+	if err := json.Unmarshal(data, &rec); err != nil {
+		t.Fatal(err)
+	}
+	if len(rec.Attestations) == 0 {
+		t.Fatal("recording carries no attestations")
+	}
+	ver := rec.Attestations[0].BackendVersion
+	if !strings.Contains(ver, "3.27") {
+		t.Fatalf("recorded attestation BackendVersion = %q, want the recorded opencryptoki version (add the field to the recording if it was never captured)", ver)
+	}
+	bindings := BindPKCS11KAT(softTokenCapability(), rec.Attestations[0])
+	if len(bindings) == 0 {
+		t.Fatal("no bindings derived")
+	}
+	for _, b := range bindings {
+		if b.State == KATPassed && !strings.Contains(b.Reason, ver) {
+			t.Errorf("mechanism %s kat_pass reason %q lacks the recorded backend version %q", b.Mechanism, b.Reason, ver)
+		}
+	}
+}

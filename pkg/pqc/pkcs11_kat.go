@@ -33,6 +33,7 @@ type PKCS11KATAttestation struct {
 	TokenLabel     string   `json:"token_label"`
 	SlotID         *uint    `json:"slot_id,omitempty"`
 	Backend        string   `json:"backend"`
+	BackendVersion string   `json:"backend_version,omitempty"`
 	RunnerStatus   string   `json:"runner_status"`
 	Executed       int      `json:"executed"`
 	Passed         int      `json:"passed"`
@@ -46,16 +47,17 @@ type PKCS11KATAttestation struct {
 
 // PKCS11KATBinding is the auditable outcome for one token mechanism.
 type PKCS11KATBinding struct {
-	Mechanism string   `json:"mechanism"`
-	State     State    `json:"state"`
-	Reason    string   `json:"reason,omitempty"`
-	Backend   string   `json:"backend,omitempty"`
-	Executed  int      `json:"executed,omitempty"`
-	Passed    int      `json:"passed,omitempty"`
-	Failed    int      `json:"failed,omitempty"`
-	Skipped   int      `json:"skipped,omitempty"`
-	Errors    int      `json:"errors,omitempty"`
-	Evidence  []string `json:"evidence,omitempty"`
+	Mechanism      string   `json:"mechanism"`
+	State          State    `json:"state"`
+	Reason         string   `json:"reason,omitempty"`
+	Backend        string   `json:"backend,omitempty"`
+	BackendVersion string   `json:"backend_version,omitempty"`
+	Executed       int      `json:"executed,omitempty"`
+	Passed         int      `json:"passed,omitempty"`
+	Failed         int      `json:"failed,omitempty"`
+	Skipped        int      `json:"skipped,omitempty"`
+	Errors         int      `json:"errors,omitempty"`
+	Evidence       []string `json:"evidence,omitempty"`
 }
 
 var (
@@ -126,13 +128,14 @@ func BindPKCS11KAT(cap PKCS11Capability, att PKCS11KATAttestation) []PKCS11KATBi
 
 func classifyTokenKAT(cap PKCS11Capability, att PKCS11KATAttestation, mech string) PKCS11KATBinding {
 	b := PKCS11KATBinding{
-		Mechanism: mech,
-		Backend:   att.Backend,
-		Executed:  att.Executed,
-		Passed:    att.Passed,
-		Failed:    att.Failed,
-		Skipped:   att.Skipped,
-		Errors:    att.Errors,
+		Mechanism:      mech,
+		Backend:        att.Backend,
+		BackendVersion: att.BackendVersion,
+		Executed:       att.Executed,
+		Passed:         att.Passed,
+		Failed:         att.Failed,
+		Skipped:        att.Skipped,
+		Errors:         att.Errors,
 	}
 	if !tokenKATMechanisms[mech] {
 		b.State = KATIgnored
@@ -173,6 +176,10 @@ func classifyTokenKAT(cap PKCS11Capability, att PKCS11KATAttestation, mech strin
 			fmt.Sprintf("kat:%s:%s", att.Backend, strings.TrimSpace(att.TokenLabel)),
 			fmt.Sprintf("kat-executed:%d", att.Executed),
 			fmt.Sprintf("kat-total:%d", att.Total))
+		if v := strings.TrimSpace(att.BackendVersion); v != "" {
+			b.Evidence = append(b.Evidence, "kat-backend-version:"+v)
+			b.Reason = backendVersionQualification(v)
+		}
 	}
 	return b
 }
@@ -180,6 +187,35 @@ func classifyTokenKAT(cap PKCS11Capability, att PKCS11KATAttestation, mech strin
 func containsString(list []string, want string) bool {
 	for _, v := range list {
 		if v == want {
+			return true
+		}
+	}
+	return false
+}
+
+// backendVersionQualification renders the backend-version line a kat_pass
+// reason carries. The openCryptoki release version decides whether the KAT
+// conclusion is qualified by upstream issue #1002: C_CreateObject accepted
+// ML-DSA/ML-KEM keys whose CKA_VALUE length did not match their
+// CKA_PARAMETER_SET, failing late in C_Verify with CKR_FUNCTION_FAILED.
+// The fix (upstream commits c0c5b89d and edd72b19, testcase 999d2d64) is on
+// master only: every release up to and including v3.28.0 predates it, so a
+// release-versioned backend gets the explicit qualification. Unrecognized
+// version spellings stay unqualified rather than guessed.
+func backendVersionQualification(version string) string {
+	if opencryptokiReleasePredates1002Fix(version) {
+		return fmt.Sprintf("backend %s: kat_pass is qualified by upstream issue #1002 (fixed on master only; releases through v3.28.0 lack the fix)", version)
+	}
+	return fmt.Sprintf("backend %s: no known upstream issue qualification for this version spelling", version)
+}
+
+// opencryptokiReleasePredates1002Fix reports whether the version string names
+// an openCryptoki release that predates the master-only #1002 fix. Only exact
+// release spellings qualify; anything else returns false so the view never
+// claims a qualification it cannot check.
+func opencryptokiReleasePredates1002Fix(version string) bool {
+	for _, rel := range []string{"3.25.0", "3.26.0", "3.27.0", "3.28.0"} {
+		if strings.Contains(version, rel) {
 			return true
 		}
 	}

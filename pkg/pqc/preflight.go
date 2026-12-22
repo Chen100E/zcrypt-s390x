@@ -236,7 +236,19 @@ func tokenMechanismFor(set string) string {
 }
 
 // tokenKATReason renders the binding's own evidence line into the cell reason.
+// A version-qualified binding (upstream issue #1002, master-only fix) carries
+// its qualification in b.Reason, and that text must reach the operator: the
+// counts alone would present the KAT conclusion as unqualified.
 func tokenKATReason(b PKCS11KATBinding) string {
+	if b.Reason != "" {
+		return b.Reason
+	}
+	// A decoded recording (rather than a fresh BindPKCS11KAT result) can carry
+	// BackendVersion with an empty Reason; derive the qualification from the
+	// recorded version so a stored binding never loses it in the view.
+	if v := strings.TrimSpace(b.BackendVersion); v != "" {
+		return backendVersionQualification(v)
+	}
 	r := "official testcase runner: executed=" + itoa(b.Executed)
 	if b.Passed > 0 {
 		r += ", passed=" + itoa(b.Passed)
