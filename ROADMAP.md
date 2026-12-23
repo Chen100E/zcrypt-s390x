@@ -248,6 +248,47 @@ commit. The queue moves forward only; missed days are never backfilled.
   string plumbing over already-committed evidence: zero collection, zero
   probing, no new persistent state, no capacity implication.
 
+## Token KAT runtime-prerequisite checkpoint (2026-12-23)
+
+- [x] Demand-first gate audited first: HEAD `ba0736d`, worktree clean, HEAD ==
+  origin/main, no provider-sprint residue, zero uncommitted state. The prior
+  backend-version qualification (2026-12-22) audits as serving the
+  migration-decision path, not resource filling.
+- [x] Work item: the recorded ci17 Soft-token KAT envelope carries its runtime
+  at the top level (`token.openssl_version: 3.5.10`), and the release notes
+  state that the openCryptoki Soft token's ML-KEM/ML-DSA requires OpenSSL
+  3.5+ or the OQS provider - but `decodeTokenKAT` only read the
+  attestations/bindings/pkcs11 sections, so the decision table's token `kat_pass`
+  reason showed the library-version qualification alone and presented a
+  conditional conclusion as unconditional. An operator deploying the same
+  library against a runtime older than 3.5 would not find ML-KEM/ML-DSA
+  working, and the table did not say why.
+- [x] Minimal behavior: `PKCS11KATAttestation`/`PKCS11KATBinding` gain a
+  `runtime_openssl` field; `decodeTokenKAT` propagates the envelope's
+  `token.openssl_version` onto the derived bindings; `tokenKATReason` appends
+  the runtime prerequisite line to the kat_pass reason. A record without a
+  recorded runtime keeps its existing reason lines (no invented prerequisite).
+- [x] Strict TDD: RED first (unknown field `RuntimeOpenSSL`; then the
+  envelope-driven view lacked the prerequisite text), GREEN minimal
+  implementation. Acceptance tests load the committed real evidence
+  (`ci17-pkcs11-kat-2026-12-14.json` + `pkcs11-softtoken-enumeration-20261213.json`)
+  and assert all six ML token reasons carry both the #1002 qualification and
+  the `runtime openssl 3.5.10` prerequisite; the no-runtime negative test
+  asserts no invented line.
+- [x] End-to-end on ci17 with the built binary: the real `preflight` entry
+  point renders the qualified reason on all six ML rows; the twelve SLH rows
+  stay unavailable and the provider column stays unavailable on that
+  enumeration-only inventory, exactly as the evidence records.
+- [x] Gates re-run independently: gofmt -l empty, go vet clean, go build
+  clean, git diff --check clean, full `go test ./... -count=1` (the known
+  `TestCompareAgainstOwnBaselineIsStable` performance-gate failure under the
+  orphan `probe4` load is retained unchanged; threshold untouched), race on
+  pkg/pqc and cmd/pqc-capability green.
+- [ ] EP11/CCA token paths remain unavailable (no assigned CEX card).
+- [ ] 4 vCPU / 12 GB / 150 GB remains unproven; this change is in-memory JSON
+  decoding plus string rendering over already-committed evidence: zero
+  collection, zero probing, no new persistent state, no capacity implication.
+
 ## Ordered work queue
 
 3. [x] Add a fail-closed KAT harness and execute pinned external FIPS 203/

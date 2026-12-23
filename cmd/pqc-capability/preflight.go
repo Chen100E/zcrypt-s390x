@@ -120,6 +120,13 @@ func decodeTokenKAT(data []byte) ([]pqc.PKCS11KATBinding, error) {
 		Attestations []pqc.PKCS11KATAttestation `json:"attestations"`
 		Bindings     []pqc.PKCS11KATBinding     `json:"bindings"`
 		PKCS11       *pqc.PKCS11Capability      `json:"pkcs11"`
+		// Token is the envelope's top-level token section; its openssl_version
+		// names the runtime the recorded KAT executed against. It is carried
+		// onto the derived bindings so the decision table's kat_pass reason
+		// states the OpenSSL 3.5+/OQS prerequisite instead of dropping it.
+		Token *struct {
+			OpenSSLVersion string `json:"openssl_version"`
+		} `json:"token"`
 	}
 	if err := json.Unmarshal(data, &envelope); err == nil && len(envelope.Attestations) > 0 {
 		cap := pqc.PKCS11Capability{}
@@ -129,6 +136,15 @@ func decodeTokenKAT(data []byte) ([]pqc.PKCS11KATBinding, error) {
 		var out []pqc.PKCS11KATBinding
 		for _, att := range envelope.Attestations {
 			out = append(out, pqc.BindPKCS11KAT(cap, att)...)
+		}
+		runtime := ""
+		if envelope.Token != nil {
+			runtime = strings.TrimSpace(envelope.Token.OpenSSLVersion)
+		}
+		for i := range out {
+			if runtime != "" {
+				out[i].RuntimeOpenSSL = runtime
+			}
 		}
 		return out, nil
 	}

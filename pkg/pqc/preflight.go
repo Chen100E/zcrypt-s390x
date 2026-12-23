@@ -240,18 +240,28 @@ func tokenMechanismFor(set string) string {
 // its qualification in b.Reason, and that text must reach the operator: the
 // counts alone would present the KAT conclusion as unqualified.
 func tokenKATReason(b PKCS11KATBinding) string {
+	var r string
 	if b.Reason != "" {
-		return b.Reason
+		r = b.Reason
+	} else {
+		// A decoded recording (rather than a fresh BindPKCS11KAT result) can carry
+		// BackendVersion with an empty Reason; derive the qualification from the
+		// recorded version so a stored binding never loses it in the view.
+		if v := strings.TrimSpace(b.BackendVersion); v != "" {
+			r = backendVersionQualification(v)
+		} else {
+			r = "official testcase runner: executed=" + itoa(b.Executed)
+			if b.Passed > 0 {
+				r += ", passed=" + itoa(b.Passed)
+			}
+		}
 	}
-	// A decoded recording (rather than a fresh BindPKCS11KAT result) can carry
-	// BackendVersion with an empty Reason; derive the qualification from the
-	// recorded version so a stored binding never loses it in the view.
-	if v := strings.TrimSpace(b.BackendVersion); v != "" {
-		return backendVersionQualification(v)
-	}
-	r := "official testcase runner: executed=" + itoa(b.Executed)
-	if b.Passed > 0 {
-		r += ", passed=" + itoa(b.Passed)
+	// The kat_pass conclusion describes a specific runtime: openCryptoki's
+	// Soft token ML-KEM/ML-DSA requires OpenSSL 3.5+ or the OQS provider, so
+	// a binding that recorded its runtime carries the prerequisite line and a
+	// binding without a recorded version stays as its evidence states.
+	if v := strings.TrimSpace(b.RuntimeOpenSSL); v != "" {
+		r += "; runtime openssl " + v + ": Soft token ML-KEM/ML-DSA requires OpenSSL 3.5+ or the OQS provider"
 	}
 	return r
 }

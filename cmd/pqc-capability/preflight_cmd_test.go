@@ -326,3 +326,40 @@ func TestPreflightTokenKATBadJSONFailsClosed(t *testing.T) {
 		t.Errorf("bad token-kat JSON exit = %d, want 2", code)
 	}
 }
+
+// The recorded envelope names its runtime at the top level (token.openssl_version);
+// the preflight view must carry it into every ML token kat_pass reason, so the
+// migration decision shows the OpenSSL 3.5+/OQS prerequisite the conclusion
+// has instead of presenting kat_pass as unconditional.
+func TestPreflightTokenKATEnvelopeCarriesRuntimePrerequisite(t *testing.T) {
+	invPath := evidencePath(t, filepath.Join("docs", "evidence", "native-provider", "pkcs11-softtoken-enumeration-20261213.json"))
+	katPath := evidencePath(t, filepath.Join("pkg", "pqc", "testdata", "ci17-pkcs11-kat-2026-12-14.json"))
+
+	out, errOut, code := runPreflight(t, []string{"-inventory", invPath, "-token-kat", katPath, "-json"})
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0; stderr=%s", code, errOut)
+	}
+	var view pqc.PreflightView
+	if err := json.Unmarshal([]byte(out), &view); err != nil {
+		t.Fatalf("stdout is not a PreflightView: %v", err)
+	}
+	ml := 0
+	for _, row := range view.Rows {
+		if !strings.HasPrefix(row.ParameterSet, "ML-") {
+			continue
+		}
+		ml++
+		if row.TokenPath.State != pqc.KATPassed {
+			t.Errorf("%s token state = %s, want kat_pass (reason %q)", row.ParameterSet, row.TokenPath.State, row.TokenPath.Reason)
+		}
+		if !strings.Contains(row.TokenPath.Reason, "3.5.10") {
+			t.Errorf("%s token reason %q lacks the recorded runtime openssl 3.5.10", row.ParameterSet, row.TokenPath.Reason)
+		}
+		if !strings.Contains(row.TokenPath.Reason, "OpenSSL 3.5+") {
+			t.Errorf("%s token reason %q lacks the Soft-token OpenSSL 3.5+/OQS runtime prerequisite", row.ParameterSet, row.TokenPath.Reason)
+		}
+	}
+	if ml != 6 {
+		t.Fatalf("ML rows = %d, want 6", ml)
+	}
+}

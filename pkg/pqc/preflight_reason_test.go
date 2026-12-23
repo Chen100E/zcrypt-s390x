@@ -52,3 +52,31 @@ func TestPreflightTokenReasonWithoutVersionStaysCountOnly(t *testing.T) {
 		}
 	}
 }
+
+// The decision-table token cell must carry the runtime prerequisite of the
+// kat_pass conclusion, not only the library-version qualification: the
+// recorded runtime is part of the condition under which the KAT conclusion
+// holds on an operator'\”s host.
+func TestPreflightTokenReasonCarriesRuntimePrerequisite(t *testing.T) {
+	kat := []PKCS11KATBinding{
+		{
+			Mechanism: "CKM_ML_DSA", State: KATPassed,
+			Backend: KATBackendOpenCryptokiTestcases, BackendVersion: "opencryptoki-3.27.0",
+			RuntimeOpenSSL: "3.5.10", Executed: 177, Passed: 177,
+		},
+	}
+	v := BuildPreflightView(preflightProviderFixture(), preflightTokenFixture(), kat)
+	found := false
+	for _, r := range v.Rows {
+		if r.ParameterSet == "ML-DSA-44" {
+			found = true
+			if !strings.Contains(r.TokenPath.Reason, "3.5.10") ||
+				!strings.Contains(r.TokenPath.Reason, "OpenSSL 3.5+") {
+				t.Errorf("ML-DSA-44 token reason %q lacks the recorded runtime prerequisite", r.TokenPath.Reason)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no ML-DSA-44 row in the view")
+	}
+}

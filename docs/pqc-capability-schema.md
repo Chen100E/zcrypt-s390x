@@ -100,6 +100,26 @@ evidence end to end: six ML rows `usable` with token `kat_pass` (the
 openCryptoki testcase envelope bound to the fresh inventory), twelve SLH rows
 `advertised` / `unavailable`, and `hardware_bound` false everywhere.
 
+### Token KAT runtime prerequisite (`-token-kat`)
+
+A token KAT record carries two independent qualifiers on every `kat_pass`
+token conclusion, both carried into the decision table's token-path reason:
+
+- `backend_version` names the openCryptoki library the recorded KAT ran
+  against; release versions that predate the master-only fix for upstream
+  issue #1002 (wrong-length ML-DSA/ML-KEM keys accepted by `C_CreateObject`)
+  are marked with that qualification.
+- `runtime_openssl` names the OpenSSL runtime the recorded KAT executed
+  against. The openCryptoki Soft token's ML-KEM/ML-DSA requires OpenSSL
+  3.5+ or the OQS provider, so a binding that recorded its runtime carries the
+  prerequisite line ("runtime openssl <version>: Soft token ML-KEM/ML-DSA
+  requires OpenSSL 3.5+ or the OQS provider") in its reason.
+
+The runtime version lives at the envelope's top level (`token.openssl_version`)
+and is propagated onto the derived bindings by `decodeTokenKAT`. A record that
+carries no runtime version keeps its existing reason lines and never gains a
+prerequisite that its evidence does not state.
+
 ## KAT binding (`-kat-plan`)
 
 `-kat-plan <crypto-regression plan>` executes the plan's official OpenSSL

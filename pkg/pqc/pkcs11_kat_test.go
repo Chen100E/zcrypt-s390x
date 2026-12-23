@@ -335,3 +335,49 @@ func TestRecordedCI17TokenKATCarriesBackendVersion(t *testing.T) {
 		}
 	}
 }
+
+// Runtime-prerequisite qualification (2026-12-23): the ci17 Soft-token KAT
+// ran against an isolated OpenSSL 3.5.10 runtime. openCryptoki v3.27'\”s Soft
+// token ML-KEM/ML-DSA requires OpenSSL 3.5+ or the OQS provider, so a
+// kat_pass reason without the recorded runtime version presents a
+// conditional conclusion as unconditional. The recorded envelope carries
+// the version at its top level (token.openssl_version); the binding must
+// carry it into the reason.
+func TestTokenKATReasonCarriesRuntimeOpenSSLPrerequisite(t *testing.T) {
+	b := PKCS11KATBinding{
+		Mechanism:      "CKM_ML_KEM",
+		State:          KATPassed,
+		Backend:        KATBackendOpenCryptokiTestcases,
+		BackendVersion: "opencryptoki-3.27.0",
+		RuntimeOpenSSL: "3.5.10",
+		Executed:       90,
+		Passed:         90,
+	}
+	reason := tokenKATReason(b)
+	if !strings.Contains(reason, "3.5.10") {
+		t.Errorf("reason %q lacks the recorded runtime openssl version", reason)
+	}
+	if !strings.Contains(reason, "OpenSSL 3.5+") {
+		t.Errorf("reason %q lacks the Soft-token OpenSSL 3.5+/OQS runtime prerequisite", reason)
+	}
+	if !strings.Contains(reason, "opencryptoki-3.27.0") {
+		t.Errorf("reason %q lost the backend-version qualification line", reason)
+	}
+}
+
+// No invented runtimes: a binding without a recorded RuntimeOpenSSL keeps
+// its existing reason lines and never grows a prerequisite from nowhere.
+func TestTokenKATReasonWithoutRuntimeOpenSSLStaysCountOnly(t *testing.T) {
+	b := PKCS11KATBinding{
+		Mechanism: "CKM_ML_KEM", State: KATPassed,
+		Backend: KATBackendOpenCryptokiTestcases, BackendVersion: "opencryptoki-3.27.0",
+		Executed: 90, Passed: 90,
+	}
+	reason := tokenKATReason(b)
+	if strings.Contains(reason, "3.5.10") || strings.Contains(reason, "OpenSSL 3.5+") {
+		t.Errorf("reason %q invents a runtime prerequisite the binding does not record", reason)
+	}
+	if !strings.Contains(reason, "opencryptoki-3.27.0") {
+		t.Errorf("reason %q lost the backend-version qualification", reason)
+	}
+}

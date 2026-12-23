@@ -34,6 +34,7 @@ type PKCS11KATAttestation struct {
 	SlotID         *uint    `json:"slot_id,omitempty"`
 	Backend        string   `json:"backend"`
 	BackendVersion string   `json:"backend_version,omitempty"`
+	RuntimeOpenSSL string   `json:"runtime_openssl,omitempty"`
 	RunnerStatus   string   `json:"runner_status"`
 	Executed       int      `json:"executed"`
 	Passed         int      `json:"passed"`
@@ -52,6 +53,7 @@ type PKCS11KATBinding struct {
 	Reason         string   `json:"reason,omitempty"`
 	Backend        string   `json:"backend,omitempty"`
 	BackendVersion string   `json:"backend_version,omitempty"`
+	RuntimeOpenSSL string   `json:"runtime_openssl,omitempty"`
 	Executed       int      `json:"executed,omitempty"`
 	Passed         int      `json:"passed,omitempty"`
 	Failed         int      `json:"failed,omitempty"`
@@ -131,6 +133,7 @@ func classifyTokenKAT(cap PKCS11Capability, att PKCS11KATAttestation, mech strin
 		Mechanism:      mech,
 		Backend:        att.Backend,
 		BackendVersion: att.BackendVersion,
+		RuntimeOpenSSL: att.RuntimeOpenSSL,
 		Executed:       att.Executed,
 		Passed:         att.Passed,
 		Failed:         att.Failed,
